@@ -1,0 +1,9 @@
+scikit-image >= 0.25.2
+scikit-learn >= 1.7.1
+jupyterlab-spellchecker
+jupyterlab-a11y-checker
+ipympl
+neuropythy
+k3d
+ipyvolume
+immlib

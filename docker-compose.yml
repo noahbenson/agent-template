@@ -1,0 +1,38 @@
+services:
+  agents-jupyter:
+    build: .
+    container_name: jupyter
+    user: "${UID:-1000}:${GID:-1000}"
+    volumes:
+      - "${PWD}/gate:/home/jovyan/gate"
+      - "${PWD}/openclaw/config:/home/jovyan/.openclaw"
+      - "${PWD}/openclaw/workspace:/home/jovyan/workspace"
+    environment:
+      DEBUG: "*"
+      JUPYTER_PORT: "${AGENTS_JUPYTER_PORT:-8765}"
+      DOCKER_STACKS_JUPYTER_CMD: "${AGENTS_MODE:-lab}"
+      OLLAMA_BASE_URL: "http://host.docker.internal:${AGENTS_OLLAMA_PORT:-11434}"
+      OLLAMA_HOST: "http://host.docker.internal:${AGENTS_OLLAMA_PORT:-11434}"
+      # If you're running the ollama/ollama docker image, use these:
+      #OLLAMA_BASE_URL: "http://ollama:${AGENTS_OLLAMA_PORT:-11434}"
+      #OLLAMA_HOST: "http://ollama:${AGENTS_OLLAMA_PORT:-11434}"
+    ports:
+      - "${AGENTS_JUPYTER_PORT:-8765}:${AGENTS_JUPYTER_PORT:-8765}"
+      - "127.0.0.1:${AGENTS_OPENCLAW_PORT:-18789}:${AGENTS_OPENCLAW_PORT:-18789}"
+#    depends_on:
+#      - agents-ollama
+#  agents-ollama:
+#    image: ollama/ollama:latest
+#    container_name: ollama
+#    user: "${UID:-1000}:${GID:-1000}"
+#    volumes:
+#      - "${PWD}/ollama:/home/ubuntu/.ollama"
+#    environment:
+#      OLLAMA_MODELS: "/home/ubuntu/.ollama/models"
+#    ports:
+#      - "${AGENTS_OLLAMA_PORT:-11434}:${AGENTS_OLLAMA_PORT:-11434}"
+#    deploy:
+#      resources:
+#        reservations:
+#          devices:
+#            - capabilities: ["gpu"]
