@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+###############################################################################
+set -euo pipefail
+
+# See if we're running in quiet mode.
+if [ "$#" -eq 1 ] && ([ "$1" = "-q" ] || [ "$1" = "--quiet" ])
+then QUIETMODE=1
+else QUIETMODE=0
+fi
+# Get the directory containing the script.
+REPO_BIN_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+# And the directory of the repo.
+REPO_DIR="$(dirname "${REPO_BIN_DIR}")"
+# Go to that directory.
+cd "${REPO_DIR}"
+# Check if the docker images are already running...
+CONTAINER_IDS=($(docker compose ps -q))
+if   [ ${#CONTAINER_IDS[@]} -eq 0 ]
+then echo "Agent not running; see `docker compose ps -q`." 1>&2
+     exit 1
+else # Stop the images.
+    if [ $QUIETMODE -eq 1 ]
+    then exec docker compose down &> /dev/null
+    else exec docker compose down
+    fi
+fi

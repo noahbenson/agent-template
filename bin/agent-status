@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+###############################################################################
+set -euo pipefail
+
+# Get the directory containing the script.
+REPO_BIN_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" &>/dev/null && pwd)"
+# And the directory of the repo.
+REPO_DIR="$(dirname "${REPO_BIN_DIR}")"
+# Go to that directory.
+cd "${REPO_DIR}"
+# Check if the docker images are already running...
+CONTAINER_IDS=($(docker compose ps -q))
+if   [ ${#CONTAINER_IDS[@]} -eq 0 ]
+then echo "Agent not running."
+elif [ ${#CONTAINER_IDS[@]} -eq 1 ]
+then echo "Agent with external ollama started successfully."
+else echo "Agent with parallel ollama started successfully."
+fi
+JSERV="$(docker compose exec agent jupyter server list |\
+             grep http |\
+             sed -E 's/ :: .+//g')"
+echo "Jupyter server:"
+echo "  ${JSERV}"
+
+exit 0
