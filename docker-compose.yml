@@ -4,11 +4,10 @@ services:
     container_name: jupyter
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
-      - "${PWD}/gate:/home/jovyan/gate"
+      - "${PWD}/share:/home/jovyan/share"
       - "${PWD}/openclaw/config:/home/jovyan/.openclaw"
       - "${PWD}/openclaw/workspace:/home/jovyan/workspace"
     environment:
-      DEBUG: "*"
       JUPYTER_PORT: "${AGENTS_JUPYTER_PORT:-8765}"
       DOCKER_STACKS_JUPYTER_CMD: "${AGENTS_MODE:-lab}"
       OLLAMA_BASE_URL: "http://host.docker.internal:${AGENTS_OLLAMA_PORT:-11434}"
