@@ -4,9 +4,9 @@ services:
     container_name: agent
     user: "${UID:-1000}:${GID:-1000}"
     volumes:
-      - "${PWD}/share:/home/jovyan/share"
-      - "${PWD}/openclaw/config:/home/jovyan/.openclaw"
-      - "${PWD}/openclaw/workspace:/home/jovyan/workspace"
+      - "${PWD}/share:/share"
+      - "${PWD}/openclaw/config:/openclaw/config"
+      - "${PWD}/openclaw/workspace:/openclaw/workspace"
     ports:
       - "${AGENT_JUPYTER_PORT:-8765}:${AGENT_JUPYTER_PORT:-8765}"
       - "127.0.0.1:${AGENT_OPENCLAW_PORT:-18789}:${AGENT_OPENCLAW_PORT:-18789}"
