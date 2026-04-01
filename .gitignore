@@ -4,6 +4,7 @@
 /ollama/*
 !/ollama/README.md
 /share/*
+!/share/proj
 !/share/README.md
 /openclaw/config/*
 !/openclaw/config/README.md
