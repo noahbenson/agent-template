@@ -7,5 +7,6 @@
 !/share/README.md
 /openclaw/config/*
 !/openclaw/config/README.md
+!/openclaw/config/openclaw.json
 /openclaw/workspace/*
 !/openclaw/workspace/README.md
