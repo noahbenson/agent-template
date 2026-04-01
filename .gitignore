@@ -1,11 +1,11 @@
 
 .env
 
-/ollama/
+/ollama/*
 !/ollama/README.md
-/share/
+/share/*
 !/share/README.md
-/openclaw/config/
+/openclaw/config/*
 !/openclaw/config/README.md
-/openclaw/workspace/
+/openclaw/workspace/*
 !/openclaw/workspace/README.md
