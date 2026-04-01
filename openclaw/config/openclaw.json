@@ -1,26 +1,22 @@
-{"provider": "ollama",
- "model": "llama3.2:latest",
- "plugins": {
-   "allow": ["ollama"],
-   "entries": {
-     "ollama": {
-       "baseUrl": "http://host.docker.internal:11434"}}},
+{"models": {
+  "providers": {
+    "ollama": {
+       "baseUrl": "http://host.docker.internal:11434",
+       "apiKey": "ollama-local",
+       "api": "ollama",
+       "models": []}}},
+ "agents": {
+    "defaults": {
+       "model": {
+          "primary": "ollama/qwen3-coder:30b",
+          "fallbacks": [
+             "ollama/llama3.2:latest"]},
+       "workspace": "/home/jovyan/workspace",
+       "compaction": {
+          "mode": "safeguard"},
+       "timeoutSeconds": 1800}},
  "tools": {
-   "allow": []},
- "workspace": {
-   "root": "/home/jovyan/workspace",
-   "ignore": [
-     "*.pyc",
-     "__pycache__",
-     ".ipynb_checkpoints",
-     ".git"]},
- "agent": {
-   "profiles": {
-     "coding": {
-       "description": "Assist with coding, refactoring, and testing for scientific library development in Python and Julia",
-       "default": true}},
-   "maxRetries": 3,
-   "timeoutSeconds": 1800},
+    "allow": []},
  "logging": {
-   "level": "debug",
-   "file": "/home/jovyan/share/openclaw-debug.log"}}
+    "level": "debug",
+     "file": "/home/jovyan/share/openclaw-debug.log"}}
