@@ -1,0 +1,4 @@
+# Transcripts are append-only JSONL. Union merging avoids conflicts when two
+# people commit overlapping session histories; resolve any semantic conflicts
+# by hand.
+sessions/**/*.jsonl merge=union -diff

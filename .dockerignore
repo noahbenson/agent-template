@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.git
+.git/modules
+sessions
+work
+proxy
+**/__pycache__
+**/*.pyc
+.DS_Store

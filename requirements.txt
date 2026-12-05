@@ -6,4 +6,9 @@ ipympl
 neuropythy
 k3d
 ipyvolume
-immlib
+
+# immlib/pcollections 1.x are not on PyPI yet (PyPI still serves the old
+# pimms-based 0.x releases). Pin the public GitHub revisions so the container
+# matches the API described in the immlib skill.
+pcollections @ git+https://github.com/noahbenson/pcollections.git@41d06c866b425e55851f6f2ea92797ec424b4d4e
+immlib @ git+https://github.com/noahbenson/immlib.git@77dd4190267abf68f7f0f26c2500ba147e7ec6a1

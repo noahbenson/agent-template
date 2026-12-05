@@ -1,58 +1,83 @@
-# Start with the pytorch notebook!
-FROM quay.io/jupyter/pytorch-notebook:python-3.12
+ARG BASE_IMAGE=quay.io/jupyter/pytorch-notebook:python-3.13
+FROM ${BASE_IMAGE}
 
-# The NB_USER specifies the username, but the group is not specified.
+# The base image defines NB_USER (jovyan); the group is set here.
 ARG NB_GROUP=users
+ARG CLAUDE_CODE_VERSION=latest
 
 USER root
-# For the jupyterlab-a11y-checker and openclaw, we need nodejs
-# installed by conda.
-RUN conda install 'nodejs>=22'
-# Install OpenClaw.
-RUN npm install -g openclaw@latest
-# Install ollama.
-RUN bash -c 'curl -fsSL https://ollama.com/install.sh | sh'
-# Install emacs.
-RUN apt-get update && apt-get install -y emacs-nox lsof screen iproute2
-# Copy the agent startup script to local/bin.
-COPY jupyter/agents-start.sh /usr/local/bin/agents-start.sh
-RUN chmod 755 /usr/local/bin/agents-start.sh
-# Make global directories for volume data.
-RUN mkdir -p /openclaw/workspace /openclaw/config /share \
- && chown ${NB_USER}:${NB_GROUP} /openclaw/workspace /openclaw/config /share
 
-# Fix ownership.
-RUN chown -R "${NB_USER}:${NB_GROUP}" "/home/${NB_USER}"
-# Fix the permissions
-RUN fix-permissions "/home/${NB_USER}"
-# Change startup script
-ENTRYPOINT ["tini", "-g", "--", "/usr/local/bin/agents-start.sh"]
+# Node is required by Claude Code. Keep it in the base conda environment so
+# the `claude` binary and JupyterLab share one Node runtime.
+RUN conda install -y -n base 'nodejs>=22' \
+ && conda clean -afy
 
-USER ${NB_USER}
-# We want to make sure that our requirements file is satisfied!
-COPY requirements.txt requirements.txt
-RUN pip install -r requirements.txt
-RUN rm requirements.txt
+# ttyd backs the "Claude Code" launcher button; Emacs is the user's terminal
+# editor inside JupyterLab. lsof/screen/iproute2 are small debugging conveniences.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      ttyd emacs-nox lsof screen iproute2 ripgrep git \
+ && rm -rf /var/lib/apt/lists/*
 
-# Emacs configuration.
-# Copy the emacs config file.
-COPY --chown="${NB_USER}:${NB_GROUP}" jupyter/emacs.el ${HOME}/.emacs
-RUN chmod 644 ~/.emacs \
- && mkdir -p ~/.emacs.d/bak \
- && chmod 755 ~/.emacs.d ~/.emacs.d/bak
+# Install Claude Code system-wide. The real binary is renamed so that the
+# `claude` command can be a small wrapper that points at the key proxy and
+# the session config directory. The wrapper holds no secret.
+RUN npm install -g --prefix /usr/local \
+      "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
+ && mv /usr/local/bin/claude /usr/local/bin/claude-real \
+ && npm cache clean --force
+COPY jupyter/claude-wrapper.sh /usr/local/bin/claude
+RUN chmod 755 /usr/local/bin/claude
 
-# Jupyter configuration.
+# jovyan must not be able to become root. The Compose service additionally
+# sets no-new-privileges, which neutralizes any remaining setuid binary.
+RUN rm -f /etc/sudoers.d/jovyan \
+ && (chmod u-s /usr/bin/sudo || true)
+
+# Template instructions and skills: baked in as defaults; Compose mounts the
+# outer repository's copies over these so edits take effect without a rebuild.
+COPY CLAUDE.md /agent/CLAUDE.md
+COPY skills /agent/skills
+
+# Jupyter runtime configuration and the launcher entry. The `ServerProxy`
+# section is appended to the main Jupyter server config because sections in
+# jupyter_server_config.d are not applied to the proxy's Configurable before
+# the extension is instantiated.
+COPY jupyter/entrypoint.sh /usr/local/bin/agent-entrypoint.sh
+COPY jupyter/claude-terminal.sh /usr/local/bin/claude-terminal.sh
+COPY jupyter/claude_server_config.py /tmp/claude_server_config.py
+RUN printf '\n' >> /etc/jupyter/jupyter_server_config.py \
+ && cat /tmp/claude_server_config.py >> /etc/jupyter/jupyter_server_config.py \
+ && rm -f /tmp/claude_server_config.py
+COPY jupyter/settings.json /usr/local/share/agent/settings.json
+COPY jupyter/claude-config.json /usr/local/share/agent/claude-config.json
+RUN chmod 755 /usr/local/bin/agent-entrypoint.sh /usr/local/bin/claude-terminal.sh
+
+# Retained Emacs setup (the user runs Emacs in the JupyterLab terminal) and
+# terminal appearance.
+COPY --chown="${NB_USER}:${NB_GROUP}" jupyter/emacs.el "${HOME}/.emacs"
 COPY --chown="${NB_USER}:${NB_GROUP}" \
- jupyter/terminal.jupyterlab-settings.json \
- "${HOME}/.jupyter/lab/user-settings/@jupyterlab/terminal-extension/plugin.jupyterlab-settings"
+    jupyter/terminal.jupyterlab-settings.json \
+    "${HOME}/.jupyter/lab/user-settings/@jupyterlab/terminal-extension/plugin.jupyterlab-settings"
+RUN chmod 644 "${HOME}/.emacs" \
+ && mkdir -p "${HOME}/.emacs.d/bak" \
+ && chmod 755 "${HOME}/.emacs.d" "${HOME}/.emacs.d/bak" \
+ && chown -R "${NB_USER}:${NB_GROUP}" "${HOME}"
 
-# Make links from the /share, /openclaw/workspace, and /openclaw/config
-# directories into home.
-RUN ln -s /openclaw/workspace "${HOME}/workspace" \
- && ln -s /openclaw/config "${HOME}/.openclaw" \
- && ln -s /share "${HOME}/share"
+# Keep the scientific stack in the base environment: the user runs JupyterLab
+# in base and expects code the agent suggests to work there.
+USER ${NB_USER}
+COPY --chown="${NB_USER}:${NB_GROUP}" requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir -r /tmp/requirements.txt \
+ && pip install --no-cache-dir jupyter-server-proxy \
+ && rm -f /tmp/requirements.txt
 
-# Suppress the Jupyter News dialog box.
-RUN jupyter labextension disable \
-      "@jupyterlab/apputils-extension:announcements"
+# Suppress the Jupyter news dialog.
+RUN jupyter labextension disable "@jupyterlab/apputils-extension:announcements"
 
+WORKDIR /work
+ENTRYPOINT ["tini", "-g", "--", "/usr/local/bin/agent-entrypoint.sh"]
+# Clear the base image's CMD so the entrypoint does not receive an extra
+# `start-notebook.py` argument. Any explicit `docker compose run ...` command
+# is still forwarded to the entrypoint.
+CMD []

@@ -1,0 +1,22 @@
+# Recommended exclusions for Claude session data. Transcripts under
+# claude/projects/ are intentionally not ignored.
+claude/skills/
+claude/sessions/
+claude/.last-cleanup
+claude/.claude.json
+claude/CLAUDE.md
+claude/cache/
+claude/statsig/
+claude/logs/
+claude/file-history/
+claude/shell-snapshots/
+claude/paste-cache/
+claude/image-cache/
+claude/todos/
+claude/debug/
+claude/plans/
+claude/backups/
+claude/session-env/
+claude/usage-data/
+claude/plugins/
+claude/.credentials.json

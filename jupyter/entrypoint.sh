@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Container entrypoint. It runs as jovyan (the image's default user), seeds the
+# persistent Claude config, syncs the template instructions/skills, and starts
+# JupyterLab with /work as the root directory.
+set -euo pipefail
+
+# Git identity for commits made by the agent inside the container. Committer
+# values are blank by default in .env and fall back to the author values.
+export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-Agent}"
+export GIT_AUTHOR_EMAIL="${GIT_AUTHOR_EMAIL:-agent@localhost}"
+export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-$GIT_AUTHOR_NAME}"
+export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-$GIT_AUTHOR_EMAIL}"
+
+CFG="${CLAUDE_CONFIG_DIR:-/sessions/claude}"
+mkdir -p "${CFG}/projects" "${CFG}/skills"
+
+# Seed user-scope config only on first use, so an existing handoff is preserved.
+if [ ! -f "${CFG}/settings.json" ]; then
+    cp /usr/local/share/agent/settings.json "${CFG}/settings.json"
+fi
+if [ ! -f "${CFG}/.claude.json" ]; then
+    cp /usr/local/share/agent/claude-config.json "${CFG}/.claude.json"
+fi
+
+# The outer repository's CLAUDE.md and skills are the source of truth. They are
+# mounted read-only at /agent; copy them into the config directory each start.
+if [ -f /agent/CLAUDE.md ]; then
+    cp -f /agent/CLAUDE.md "${CFG}/CLAUDE.md"
+fi
+if [ -d /agent/skills ]; then
+    rm -rf "${CFG}/skills"
+    mkdir -p "${CFG}/skills"
+    cp -a /agent/skills/. "${CFG}/skills/"
+fi
+
+# As a non-root user, docker-stacks' start.sh skips its privilege-drop branch,
+# runs the before-notebook hooks (including conda activation), and executes the
+# command as the current user. Do not call start-notebook.sh directly: it
+# bypasses start.sh's hooks.
+args=(--ServerApp.root_dir=/work --ServerApp.port="${JUPYTER_PORT:-8888}")
+if [ -n "${JUPYTER_TOKEN:-}" ]; then
+    args+=(--IdentityProvider.token="${JUPYTER_TOKEN}")
+fi
+exec /usr/local/bin/start.sh /usr/local/bin/start-notebook.py "${args[@]}" "$@"

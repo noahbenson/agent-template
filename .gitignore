@@ -1,13 +1,33 @@
-
+# Secrets and local configuration
 .env
+.env.*
+!.env.example
+.DS_Store
 
-/ollama/*
-!/ollama/README.md
-/share/*
-!/share/proj
-!/share/README.md
-/openclaw/config/*
-!/openclaw/config/README.md
-!/openclaw/config/openclaw.json
-/openclaw/workspace/*
-!/openclaw/workspace/README.md
+# Python / notebook detritus
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Claude session caches (transcripts under sessions/claude/projects/ are
+# intentionally not ignored; the user decides what to commit).
+sessions/claude/skills/
+sessions/claude/sessions/
+sessions/claude/.last-cleanup
+sessions/claude/.claude.json
+sessions/claude/CLAUDE.md
+sessions/claude/cache/
+sessions/claude/statsig/
+sessions/claude/logs/
+sessions/claude/file-history/
+sessions/claude/shell-snapshots/
+sessions/claude/paste-cache/
+sessions/claude/image-cache/
+sessions/claude/todos/
+sessions/claude/debug/
+sessions/claude/plans/
+sessions/claude/backups/
+sessions/claude/session-env/
+sessions/claude/usage-data/
+sessions/claude/plugins/
+sessions/claude/.credentials.json

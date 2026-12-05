@@ -1,39 +1,102 @@
 services:
   agent:
-    build: .
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-quay.io/jupyter/pytorch-notebook:python-3.13}
+        CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-latest}
     container_name: agent
-    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /work
     volumes:
-      - "${PWD}/share:/share"
-      - "${PWD}/openclaw/config:/openclaw/config"
-      - "${PWD}/openclaw/workspace:/openclaw/workspace"
-    ports:
-      - "${AGENT_JUPYTER_PORT:-8765}:${AGENT_JUPYTER_PORT:-8765}"
-      - "127.0.0.1:${AGENT_OPENCLAW_PORT:-18789}:${AGENT_OPENCLAW_PORT:-18789}"
+      # The only project/workspace content the agent can see.
+      - "./work:/work"
+      # Claude Code's persistent config, settings, and transcripts.
+      - "./sessions:/sessions"
+      # Submodule gitdirs: resolves the relative `gitdir:` pointers in
+      # work/<name>/.git. Only submodule metadata is exposed.
+      - type: bind
+        source: ./.git/modules
+        target: /.git/modules
+        bind:
+          create_host_path: false
+      # Template-managed instructions and skills, copied into the session
+      # config by the entrypoint.
+      - "./CLAUDE.md:/agent/CLAUDE.md:ro"
+      - "./skills:/agent/skills:ro"
     environment:
-      JUPYTER_PORT: "${AGENT_JUPYTER_PORT:-8765}"
-      DOCKER_STACKS_JUPYTER_CMD: "${AGENT_MODE:-lab}"
-      OLLAMA_BASE_URL: "http://host.docker.internal:${AGENT_OLLAMA_PORT:-11434}"
-      OLLAMA_HOST: "http://host.docker.internal:${AGENT_OLLAMA_PORT:-11434}"
-# If you're running the ollama/ollama docker image, use these two lines instead
-# of the immediate two lines above, then uncomment all the lines that follow.
-#      OLLAMA_BASE_URL: "http://ollama:${AGENT_OLLAMA_PORT:-11434}"
-#      OLLAMA_HOST: "http://ollama:${AGENT_OLLAMA_PORT:-11434}"
-#    depends_on:
-#      - ollama
-#  ollama:
-#    image: ollama/ollama:latest
-#    container_name: ollama
-#    user: "${UID:-1000}:${GID:-1000}"
-#    volumes:
-#      - "${PWD}/ollama:/home/ubuntu/.ollama"
-#    ports:
-#      - "${AGENT_OLLAMA_PORT:-11434}:${AGENT_OLLAMA_PORT:-11434}"
-#    environment:
-#      OLLAMA_MODELS: "/home/ubuntu/.ollama/models"
-## The following only works if you have a GPU that you can provide to ollama.
-##    deploy:
-##      resources:
-##        reservations:
-##          devices:
-##            - capabilities: ["gpu"]
+      CLAUDE_CONFIG_DIR: /sessions/claude
+      # Claude Code talks to the key proxy, never to Fireworks directly.
+      # The proxy port is internal to the Compose network (see keyproxy).
+      ANTHROPIC_BASE_URL: http://keyproxy:${KEYPROXY_PORT:-4141}
+      ANTHROPIC_AUTH_TOKEN: local-keyproxy
+      KEYPROXY_PORT: ${KEYPROXY_PORT:-4141}
+      # Fireworks model configuration.
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-accounts/fireworks/models/deepseek-v4p1-flash-1017}
+      ANTHROPIC_MODEL: ${CLAUDE_MODEL:-accounts/fireworks/models/deepseek-v4p1-flash-1017}
+      ANTHROPIC_CUSTOM_MODEL_OPTION: ${CLAUDE_MODEL:-accounts/fireworks/models/deepseek-v4p1-flash-1017}
+      ANTHROPIC_CUSTOM_MODEL_OPTION_NAME: ${CLAUDE_MODEL_NAME:-DeepSeek V4.1 Flash}
+      CLAUDE_CODE_MAX_CONTEXT_TOKENS: "${CLAUDE_CODE_MAX_CONTEXT_TOKENS:-200000}"
+      CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN: "1"
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+      # Bind-mounted git metadata can carry host ownership; the container is
+      # single-user, so trust the mounted repositories.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: "*"
+      # Identity for commits made inside the container. Committer values fall
+      # back to the author values if left blank (handled in the entrypoint).
+      GIT_AUTHOR_NAME: "${GIT_AUTHOR_NAME:-Agent}"
+      GIT_AUTHOR_EMAIL: "${GIT_AUTHOR_EMAIL:-agent@localhost}"
+      GIT_COMMITTER_NAME: "${GIT_COMMITTER_NAME:-${GIT_AUTHOR_NAME:-Agent}}"
+      GIT_COMMITTER_EMAIL: "${GIT_COMMITTER_EMAIL:-${GIT_AUTHOR_EMAIL:-agent@localhost}}"
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN:-}
+      JUPYTER_PORT: ${AGENT_PORT:-8888}
+      DOCKER_STACKS_JUPYTER_CMD: lab
+    ports:
+      - "127.0.0.1:${AGENT_PORT:-8888}:${AGENT_PORT:-8888}"
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      keyproxy:
+        condition: service_healthy
+
+  # Holds the Fireworks key. The agent container has no access to it: no key
+  # env var, no key file, no published port, no Docker socket. The proxy
+  # injects the bearer token and forwards only /v1 requests to Fireworks.
+  keyproxy:
+    build:
+      context: ./proxy
+    container_name: agent-keyproxy
+    volumes:
+      - type: bind
+        source: ./.env
+        target: /root/envfile
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      ANTHROPIC_UPSTREAM: ${ANTHROPIC_UPSTREAM:-https://api.fireworks.ai/inference}
+      # The proxy's internal listen port. It is not published to the host.
+      PORT: ${KEYPROXY_PORT:-4141}
+    expose:
+      # `expose` is internal to the Compose network; there is deliberately no
+      # `ports:` mapping, so this is not published to the host.
+      - "${KEYPROXY_PORT:-4141}"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+    tmpfs:
+      - /tmp
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','4141')+'/health', timeout=2)"
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s

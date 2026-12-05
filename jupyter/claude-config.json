@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "/work": {
+      "hasTrustDialogAccepted": true,
+      "hasCompletedProjectOnboarding": true
+    }
+  }
+}
