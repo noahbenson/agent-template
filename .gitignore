@@ -8,6 +8,9 @@
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
+jupyter/claude-launcher-extension/node_modules/
+jupyter/claude-launcher-extension/lib/
+jupyter/claude-launcher-extension/claude_launcher/
 
 # Claude session caches (transcripts under sessions/claude/projects/ are
 # intentionally not ignored; the user decides what to commit).

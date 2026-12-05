@@ -59,6 +59,17 @@ COPY jupyter/settings.json /usr/local/share/agent/settings.json
 COPY jupyter/claude-config.json /usr/local/share/agent/claude-config.json
 RUN chmod 755 /usr/local/bin/agent-entrypoint.sh /usr/local/bin/claude-terminal.sh
 
+# Build the small JupyterLab extension that adds the in-lab Claude terminal
+# launcher and groups launcher entries into Python / Agent / Other rows.
+COPY jupyter/claude-launcher-extension /tmp/claude-launcher-extension
+RUN cd /tmp/claude-launcher-extension \
+ && npm install --no-audit --no-fund \
+ && npm run build \
+ && mkdir -p /opt/conda/share/jupyter/labextensions/claude-launcher \
+ && cp -a claude_launcher/labextension/. /opt/conda/share/jupyter/labextensions/claude-launcher/ \
+ && chown -R "${NB_USER}:${NB_GROUP}" /opt/conda/share/jupyter/labextensions/claude-launcher \
+ && rm -rf /tmp/claude-launcher-extension
+
 # Emacs setup (Emacs is available in JupyterLab terminals) and terminal
 # appearance.
 COPY --chown="${NB_USER}:${NB_GROUP}" jupyter/emacs.el "${HOME}/.emacs"

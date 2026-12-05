@@ -6,8 +6,8 @@ c.ServerProxy.servers = {
         "command": ["/usr/local/bin/claude-terminal.sh", "{port}", "{base_url}"],
         "launcher_entry": {
             "enabled": True,
-            "title": "Claude Code",
-            "category": "Other",
+            "title": "Claude Code (New Window)",
+            "category": "Agent",
         },
         "timeout": 30,
         "absolute_url": True,

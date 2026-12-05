@@ -100,8 +100,12 @@ dependencies on the host.
    The first start builds the image; later starts reuse it. `agent-start`
    prints the JupyterLab URL.
 
-5. Open the URL and use JupyterLab. Click **Claude Code** in the launcher to
-   open a terminal running the agent, or open a terminal and run `claude`.
+5. Open the URL and use JupyterLab. In the launcher:
+   - **Claude Code (New Window)** opens a browser terminal running the agent.
+   - **Claude Code (JupyterLab Terminal)** opens a terminal inside JupyterLab
+     and runs the agent there.
+
+   You can also open any JupyterLab terminal and run `claude`.
 
 ## Everyday use
 
@@ -115,6 +119,13 @@ dependencies on the host.
 
 Inside JupyterLab you can browse and edit `work/`, open notebooks, use the
 built-in terminal, and run Emacs with `emacs`.
+
+The launcher groups its entries into three rows:
+
+- **Python** — notebook and console launchers.
+- **Agent** — **Claude Code (New Window)** and **Claude Code (JupyterLab
+  Terminal)**.
+- **Other** — the terminal and other tools.
 
 Claude Code edits and commits the project under `/work`. The agent is
 instructed not to manage the outer repository or `sessions/`. Commit the outer
@@ -290,7 +301,7 @@ Then rebuild with `bin/agent-start --build` or
 | `Dockerfile` | Builds the JupyterLab and Claude Code image. |
 | `docker-compose.yml` | Defines the agent and keyproxy services. |
 | `bin/` | Start, stop, status, exec, and Claude helpers. |
-| `jupyter/` | Container entrypoint, launcher, Emacs, and terminal settings. |
+| `jupyter/` | Entrypoint, server-proxy config, launcher extension, Emacs, and terminal settings. |
 | `proxy/` | The keyproxy service that holds the API key. |
 | `skills/` | Claude Code skills copied into the session directory. |
 | `sessions/` | Persistent transcripts and Claude settings. |
@@ -320,11 +331,12 @@ Then rebuild with `bin/agent-start --build` or
   directory, or run `mkdir -p .git/modules` before `docker compose up`.
 - **Claude Code returns 401 or 403.** Check the Fireworks key in `.env` and
   whether the model name is valid for your account.
-- **The launcher button shows an error.** Check `docker compose logs agent`.
-  The launcher serves the terminal at the `/claude/` path under the Jupyter
-  base URL, and ttyd's `--base-path` must match it. If you change the server
-  name in `jupyter/claude_server_config.py`, update
-  `jupyter/claude-terminal.sh` too.
+- **A Claude launcher button shows an error.** Check `docker compose logs agent`.
+  The new-window button serves the terminal at the `/claude/` path under the
+  Jupyter base URL, and ttyd's `--base-path` must match it. If you change the
+  server name in `jupyter/claude_server_config.py`, update
+  `jupyter/claude-terminal.sh` too. For the JupyterLab-terminal button, check
+  the browser console and the agent log for the custom launcher extension.
 - **Permission errors on bind mounts (Linux).** The container runs as
   `jovyan` (uid 1000). Make `work/`, `sessions/`, and the submodule gitdir
   writable by uid 1000, or run the container with a matching user.

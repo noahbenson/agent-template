@@ -6,6 +6,9 @@
 sessions
 work
 proxy
+jupyter/claude-launcher-extension/node_modules
+jupyter/claude-launcher-extension/lib
+jupyter/claude-launcher-extension/claude_launcher
 **/__pycache__
 **/*.pyc
 .DS_Store

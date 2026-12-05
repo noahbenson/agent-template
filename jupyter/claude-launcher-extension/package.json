@@ -1,0 +1,35 @@
+{
+  "name": "claude-launcher",
+  "version": "0.1.0",
+  "description": "Claude Code launcher entries and launcher category layout for JupyterLab.",
+  "keywords": [
+    "jupyter",
+    "jupyterlab",
+    "jupyterlab-extension"
+  ],
+  "license": "BSD-3-Clause",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "files": [
+    "lib/**/*.{js,js.map,d.ts}"
+  ],
+  "scripts": {
+    "build": "tsc && jupyter labextension build ."
+  },
+  "dependencies": {
+    "@jupyterlab/application": "^4.6.6",
+    "@jupyterlab/apputils": "^4.6.6",
+    "@jupyterlab/launcher": "^4.6.6",
+    "@jupyterlab/terminal": "^4.6.6",
+    "@jupyterlab/translation": "^4.6.6",
+    "@jupyterlab/ui-components": "^4.6.6"
+  },
+  "devDependencies": {
+    "@jupyterlab/builder": "4.5.11",
+    "typescript": "~5.4.5"
+  },
+  "jupyterlab": {
+    "extension": true,
+    "outputDir": "claude_launcher/labextension"
+  }
+}
