@@ -2,9 +2,11 @@
 
 This is a scientific software project developed collaboratively by a
 researcher and an AI agent. The workspace is `/work`; it may contain one or
-more git repositories. You manage only files under `/work`. `/sessions` is
-harness- and user-managed: do not edit, delete, or commit anything there, and
-do not try to manage the outer repository.
+more git repositories. `/work` itself is not a git repository: each project
+repository is a subdirectory such as `/work/<name>`, where git commands belong.
+You manage only files under `/work`. `/sessions` is harness- and user-managed:
+do not edit, delete, or commit anything there, and do not try to manage the
+outer repository.
 
 ## AI assistance notices
 
@@ -90,6 +92,10 @@ narration in these notices; they are review-status metadata, not a change log.
 
 - Use `mamba` or `conda` to create and manage development and test
   environments.
+- The image includes `xarray`, `netCDF4`, `mpi4py` with OpenMPI, JAX (CPU),
+  `pytest`, `pytest-cov`, `ruff`, `mypy`, `uv`, `poetry`, `hatch`, `gfortran`,
+  `cmake`, `jq`, and `fd`. Use the installed tools rather than reinstalling
+  them into `base` unless the project needs a different version.
 - Keep the `base` environment clean and usable for the user. The user runs
   JupyterLab in `base` and will use it to run code you write.
 - Any code or visualization you ask the user to run must work in `base`; if

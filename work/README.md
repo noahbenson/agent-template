@@ -2,8 +2,9 @@
 
 This directory is mounted at `/work` in the container and is the container's
 working directory. It is intentionally flexible: it may contain one or more git
-repositories, loose data or notes, or nothing at all. The template does not
-require a particular project layout.
+repositories, loose data or notes, or nothing at all. `work/` itself is not a
+git repository; run git commands inside the project repository, for example
+`work/<name>`. The template does not require a particular project layout.
 
 ## Typical setup: one project as a submodule
 

@@ -13,10 +13,16 @@ RUN conda install -y -n base 'nodejs>=22' \
  && conda clean -afy
 
 # ttyd backs the "Claude Code" launcher button; Emacs is the user's terminal
-# editor inside JupyterLab. lsof/screen/iproute2 are small debugging conveniences.
+# editor inside JupyterLab. The build and scientific tools support compiling
+# and testing native extensions and Fortran/MPI/NetCDF projects.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
       ttyd emacs-nox lsof screen iproute2 ripgrep git \
+      build-essential gfortran cmake pkg-config jq fd-find \
+      libopenmpi-dev openmpi-bin libnetcdf-dev libhdf5-dev \
+ && if ! command -v fd >/dev/null 2>&1 && command -v fdfind >/dev/null 2>&1; then \
+      ln -s "$(command -v fdfind)" /usr/local/bin/fd; \
+    fi \
  && rm -rf /var/lib/apt/lists/*
 
 # Install Claude Code system-wide. The real binary is renamed so that the

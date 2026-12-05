@@ -7,6 +7,19 @@ neuropythy
 k3d
 ipyvolume
 
+# Scientific and development tools available in the base environment.
+xarray
+netCDF4
+mpi4py
+jax
+pytest
+pytest-cov
+uv
+poetry
+hatch
+ruff
+mypy
+
 # immlib/pcollections 1.x are installed from these public GitHub revisions.
 # PyPI's default releases use the 0.x API; adjust the pins if you develop
 # against a different branch.

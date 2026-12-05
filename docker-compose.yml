@@ -44,6 +44,9 @@ services:
       GIT_CONFIG_COUNT: "1"
       GIT_CONFIG_KEY_0: safe.directory
       GIT_CONFIG_VALUE_0: "*"
+      # Keep git discovery from treating the root /.git directory (created by
+      # the .git/modules mount) as a parent repository of /work.
+      GIT_CEILING_DIRECTORIES: /work
       # Identity for commits made inside the container. Committer values fall
       # back to the author values if left blank (handled in the entrypoint).
       GIT_AUTHOR_NAME: "${GIT_AUTHOR_NAME:-Agent}"

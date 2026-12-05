@@ -17,10 +17,12 @@ the environment and the record of the work: the Docker configuration, `.env`,
 session history, skills, and agent instructions.
 
 The project itself lives in one or more git repositories under `work/`. The
-container mounts `work/` as `/work`, plus the session directory and the
-read-only instruction files; the rest of the outer repository, including
-`.env`, is not mounted. A common setup is one git submodule under `work/`, but
-`work/` may hold several repositories, loose files, or nothing.
+`work/` directory is not itself a git repository; each project repository is a
+subdirectory such as `work/<name>`. The container mounts `work/` as `/work`,
+plus the session directory and the read-only instruction files; the rest of the
+outer repository, including `.env`, is not mounted. A common setup is one git
+submodule under `work/`, but `work/` may hold several repositories, loose
+files, or nothing.
 
 ## How it fits together
 
@@ -187,9 +189,11 @@ gitdir: ../../.git/modules/<submodule-name>
 ```
 
 Compose mounts `./.git/modules` at `/.git/modules`, so that pointer resolves
-and the submodule's `core.worktree` resolves to `/work/<name>`. Git works
-normally inside the container: `status`, `diff`, `log`, `add`, and `commit`
-need no wrapper or special command.
+and the submodule's `core.worktree` resolves to `/work/<name>`. `/work` itself
+is not a git repository; run git from inside the project subdirectory. Git
+discovery is capped at `/work` so the root `.git/modules` mount is not treated
+as a parent repository. Git works normally inside the repository: `status`,
+`diff`, `log`, `add`, and `commit` need no wrapper or special command.
 
 The mount exposes only submodule git metadata, not the outer repository's main
 `.git`. The container sets `safe.directory=*` (it is a single-user sandbox) and
@@ -241,6 +245,24 @@ data. Do not commit secrets. See [`sessions/README.md`](sessions/README.md).
 - Emacs is installed as `emacs-nox`, and `jupyter/emacs.el` is installed as
   `~/.emacs`. Run `emacs` in a JupyterLab terminal.
 
+## Included software
+
+The base environment includes the scientific stack from `requirements.txt` and
+the following development tools:
+
+- `xarray`, `netCDF4`
+- `mpi4py` with OpenMPI (`mpirun`, `mpicc`)
+- `jax` (CPU wheels)
+- `pytest`, `pytest-cov`
+- `ruff`, `mypy`
+- `uv`, `poetry`, `hatch`
+- `gfortran`, `cmake`, `pkg-config`
+- `jq`, `fd`, `ripgrep`
+- Emacs (`emacs-nox`)
+
+For a CUDA base image, install the matching CUDA build of JAX if you need GPU
+JAX; the default `jax` install uses CPU wheels.
+
 ## Base image and GPU
 
 The default base image is CPU-only:
@@ -290,6 +312,10 @@ Then rebuild with `bin/agent-start --build` or
   and the container's `id`.
 - **`Missing .env` or an empty key.** Copy `.env.example`, set
   `ANTHROPIC_API_KEY` and `JUPYTER_TOKEN`, and run `chmod 600 .env`.
+- **`git -C /work status` says “not a git repository.”** This is expected.
+  `/work` is a container for project repositories; run git inside
+  `/work/<name>`. Git discovery is capped at `/work`, so the root
+  `.git/modules` mount is not treated as a parent repository.
 - **Mount error for `.git/modules`.** Run `bin/agent-start`, which creates the
   directory, or run `mkdir -p .git/modules` before `docker compose up`.
 - **Claude Code returns 401 or 403.** Check the Fireworks key in `.env` and
