@@ -5,6 +5,7 @@
 .git/modules
 sessions
 work
+share
 proxy
 jupyter/claude-launcher-extension/node_modules
 jupyter/claude-launcher-extension/lib

@@ -46,7 +46,9 @@ fi
 
 # Compose mounts ./.git/modules so submodule gitdirs resolve. `git submodule
 # add` creates it; for a workspace with no submodule yet, create it here so
-# Compose does not create a root-owned directory.
+# Compose does not create a root-owned directory. The share mount must also
+# have a source directory.
+mkdir -p share
 if [ -d .git ]; then
     mkdir -p .git/modules
 fi

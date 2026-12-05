@@ -19,10 +19,10 @@ session history, skills, and agent instructions.
 The project itself lives in one or more git repositories under `work/`. The
 `work/` directory is not itself a git repository; each project repository is a
 subdirectory such as `work/<name>`. The container mounts `work/` as `/work`,
-plus the session directory and the read-only instruction files; the rest of the
-outer repository, including `.env`, is not mounted. A common setup is one git
-submodule under `work/`, but `work/` may hold several repositories, loose
-files, or nothing.
+`share/` as `/share`, the session directory, and the read-only instruction
+files; the rest of the outer repository, including `.env`, is not mounted. A
+common setup is one git submodule under `work/`, but `work/` may hold several
+repositories, loose files, or nothing.
 
 ## How it fits together
 
@@ -30,6 +30,7 @@ files, or nothing.
 outer repository
 ├── .env                    credentials and settings (never committed)
 ├── work/           ──────► /work        project files the agent can edit
+├── share/          ──────► /share       files shared with the host
 ├── sessions/       ──────► /sessions    transcripts and Claude settings
 ├── CLAUDE.md       ──────► /agent       instructions loaded every session
 ├── skills/         ──────► /agent       on-demand instructions for Claude
@@ -41,6 +42,9 @@ outer repository
 
 - **`work/`** — the project workspace and the only project content the agent
   can see.
+- **`share/`** — files shared between the host and the container, such as
+  datasets or scratch files. Its contents are ignored by git except for its
+  README.
 - **`sessions/`** — Claude Code's transcripts and settings, saved across
   container restarts and available for handoff.
 - **`CLAUDE.md`** — project-wide instructions loaded at the start of every
@@ -118,7 +122,8 @@ dependencies on the host.
 | `bin/agent-exec <command>` | Run a command inside the agent container (for example `bin/agent-exec bash`). |
 
 Inside JupyterLab you can browse and edit `work/`, open notebooks, use the
-built-in terminal, and run Emacs with `emacs`.
+built-in terminal, and run Emacs with `emacs`. `/share` is also available in
+the container for files shared with the host.
 
 The launcher groups its entries into three rows:
 
@@ -182,11 +187,11 @@ exposed to the host.
   `jovyan`, the setuid bit on `sudo` is disabled, and Compose sets
   `no-new-privileges:true` on the agent. Running as a non-root user, the agent
   cannot become root inside the container.
-- **Only the workspace, sessions, and instruction files are mounted.** The
-  agent sees `work/` (as `/work`), `sessions/` (as `/sessions`), submodule git
-  metadata (as `/.git/modules`), and read-only copies of `CLAUDE.md` and
-  `skills/` (as `/agent`). It does not see `.env` or the rest of the outer
-  repository.
+- **Only the workspace, share, sessions, and instruction files are mounted.**
+  The agent sees `work/` (as `/work`), `share/` (as `/share`), `sessions/` (as
+  `/sessions`), submodule git metadata (as `/.git/modules`), and read-only
+  copies of `CLAUDE.md` and `skills/` (as `/agent`). It does not see `.env` or
+  the rest of the outer repository.
 - **Jupyter is published only on localhost** (`127.0.0.1`) and protected by
   `JUPYTER_TOKEN`.
 
@@ -305,6 +310,7 @@ Then rebuild with `bin/agent-start --build` or
 | `proxy/` | The keyproxy service that holds the API key. |
 | `skills/` | Claude Code skills copied into the session directory. |
 | `sessions/` | Persistent transcripts and Claude settings. |
+| `share/` | Files shared between the host and the container; contents are ignored by git. |
 | `work/` | The project workspace, mounted at `/work`. |
 
 ## Troubleshooting

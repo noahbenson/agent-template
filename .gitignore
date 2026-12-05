@@ -12,6 +12,10 @@ jupyter/claude-launcher-extension/node_modules/
 jupyter/claude-launcher-extension/lib/
 jupyter/claude-launcher-extension/claude_launcher/
 
+# Shared host/container files; contents stay local unless explicitly unignored.
+/share/*
+!/share/README.md
+
 # Claude session caches (transcripts under sessions/claude/projects/ are
 # intentionally not ignored; the user decides what to commit).
 sessions/claude/skills/

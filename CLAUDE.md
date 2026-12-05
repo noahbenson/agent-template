@@ -6,7 +6,9 @@ more git repositories. `/work` itself is not a git repository: each project
 repository is a subdirectory such as `/work/<name>`, where git commands belong.
 You manage only files under `/work`. `/sessions` is harness- and user-managed:
 do not edit, delete, or commit anything there, and do not try to manage the
-outer repository.
+outer repository. `/share` is a host/container shared directory; its contents
+are ignored by git. Use it only for files the user explicitly shares, and do
+not commit it.
 
 ## AI assistance notices
 

@@ -8,8 +8,10 @@ services:
     container_name: agent
     working_dir: /work
     volumes:
-      # The only project/workspace content the agent can see.
+      # The project workspace.
       - "./work:/work:z"
+      # Files shared between the host and the container.
+      - "./share:/share:z"
       # Claude Code's persistent config, settings, and transcripts.
       - "./sessions:/sessions:z"
       # Submodule gitdirs: resolves the relative `gitdir:` pointers in
