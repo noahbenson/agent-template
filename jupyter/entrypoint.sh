@@ -33,6 +33,25 @@ if [ -d /agent/skills ]; then
     cp -a /agent/skills/. "${CFG}/skills/"
 fi
 
+# Set the JupyterLab application/browser-tab title.
+mkdir -p "${HOME}/.jupyter/labconfig"
+python - <<'PY'
+import json
+import os
+from pathlib import Path
+
+title = os.environ.get("AGENT_TITLE") or "JupyterLab"
+path = Path.home() / ".jupyter" / "labconfig" / "page_config.json"
+path.parent.mkdir(parents=True, exist_ok=True)
+config = {
+    "appName": title,
+    "disabledExtensions": {
+        "@jupyterlab/apputils-extension:announcements": True,
+    },
+}
+path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+PY
+
 # As a non-root user, docker-stacks' start.sh skips its privilege-drop branch,
 # runs the before-notebook hooks (including conda activation), and executes the
 # command as the current user. Do not call start-notebook.sh directly: it

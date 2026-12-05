@@ -87,6 +87,7 @@ dependencies on the host.
    cp .env.example .env
    python3 -c 'import secrets; print(secrets.token_hex(24))'  # JUPYTER_TOKEN
    # edit .env: set ANTHROPIC_API_KEY and JUPYTER_TOKEN
+   # optionally set AGENT_TITLE to the project name
    chmod 600 .env
    ```
 
@@ -137,6 +138,9 @@ instructed not to manage the outer repository or `sessions/`. Commit the outer
 repository on the host when you want to record session history or template
 changes.
 
+Set `AGENT_TITLE` in `.env` to a project name when you run several Docker
+instances; it becomes the JupyterLab browser-tab title.
+
 After changing `Dockerfile`, `requirements.txt`, or a build override, rebuild
 with `bin/agent-start --build`.
 
@@ -149,6 +153,7 @@ variable.
 |---|---|---|
 | `ANTHROPIC_API_KEY` | — | Fireworks key. Read only by `keyproxy`; never passed to the agent. |
 | `JUPYTER_TOKEN` | — | JupyterLab login token. |
+| `AGENT_TITLE` | `JupyterLab` | Browser tab/application title; set it per project to distinguish Docker instances. |
 | `CLAUDE_MODEL` | `accounts/fireworks/models/deepseek-v4p1-flash-1017` | Model name sent to Fireworks. |
 | `CLAUDE_MODEL_NAME` | `DeepSeek V4.1 Flash` | Human-readable model label. |
 | `CLAUDE_CODE_MAX_CONTEXT_TOKENS` | `200000` | Context window advertised to Claude Code. |
