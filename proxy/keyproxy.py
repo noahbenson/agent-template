@@ -117,6 +117,12 @@ class Handler(BaseHTTPRequestHandler):
 
     # ----- logging -----------------------------------------------------
 
+    def log_request(self, code="-", size="-") -> None:
+        # Health checks run frequently; keep them out of the log.
+        if urlsplit(self.path).path == "/health":
+            return
+        super().log_request(code, size)
+
     def log_message(self, fmt: str, *args) -> None:
         # BaseHTTPRequestHandler logs the request line here. Do not log
         # headers or bodies, which may contain credentials or private data.
