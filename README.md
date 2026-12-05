@@ -1,16 +1,68 @@
 # Agent project template
 
-A template for a scientific coding project developed by a researcher together
-with Claude Code. It runs JupyterLab and Claude Code in a container built from
-`quay.io/jupyter/pytorch-notebook:python-3.13`, keeps the API key out of the
-agent's container, and persists Claude session history in the outer repository
-for handoff.
+This template sets up a shared workspace for a research project worked on by a
+person and an AI coding agent. The person uses JupyterLab in a browser; the
+agent uses Claude Code in a terminal inside the same container. Both see the
+same project files, the conversation history is saved, and the API key stays
+out of the agent's container.
+
+Claude Code is Anthropic's terminal-based coding agent: it reads files, runs
+commands, edits code, and makes commits when asked. JupyterLab is a browser
+interface for notebooks, files, terminals, and plots.
+
+## Outer repository and workspace
+
+The repository created from this template is the **outer repository**. It holds
+the environment and the record of the work: the Docker configuration, `.env`,
+session history, skills, and agent instructions.
+
+The project itself lives in one or more git repositories under `work/`. The
+container mounts `work/` as `/work`, plus the session directory and the
+read-only instruction files; the rest of the outer repository, including
+`.env`, is not mounted. A common setup is one git submodule under `work/`, but
+`work/` may hold several repositories, loose files, or nothing.
+
+## How it fits together
+
+```text
+outer repository
+├── .env                    credentials and settings (never committed)
+├── work/           ──────► /work        project files the agent can edit
+├── sessions/       ──────► /sessions    transcripts and Claude settings
+├── CLAUDE.md       ──────► /agent       instructions loaded every session
+├── skills/         ──────► /agent       on-demand instructions for Claude
+├── proxy/                  keyproxy     holds the API key
+└── docker-compose.yml
+                                │
+                    JupyterLab + Claude Code container
+```
+
+- **`work/`** — the project workspace and the only project content the agent
+  can see.
+- **`sessions/`** — Claude Code's transcripts and settings, saved across
+  container restarts and available for handoff.
+- **`CLAUDE.md`** — project-wide instructions loaded at the start of every
+  session.
+- **`skills/`** — reusable instructions that Claude loads when a task matches
+  them.
+- **`keyproxy`** — a separate service that holds the API key and forwards
+  requests to the model provider. The agent container never receives the key.
+
+## Requirements
+
+- Docker Desktop (macOS or Windows) or Docker Engine with Compose v2 (Linux)
+- Git
+- A Fireworks API key, or another Anthropic-compatible endpoint
+- Python 3 or OpenSSL to generate a Jupyter token (optional; you can invent
+  any random token)
+
+You do not need to install Python, Jupyter, PyTorch, or the project's
+dependencies on the host.
 
 ## Quick start
 
-1. Create a new repository from this template and clone it. The clone is the
-   **outer** repository (`agentproject-<name>`); it owns the Docker
-   configuration, credentials, sessions, skills, and instructions.
+1. Create a repository from this template and clone it.
+
 2. Add the project under `work/`. The usual case is a git submodule:
 
    ```sh
@@ -18,44 +70,57 @@ for handoff.
    git commit -m "Add <name> as a work submodule"
    ```
 
-   You can also put several repositories under `work/`, or loose files, or
-   nothing. See [`work/README.md`](work/README.md).
-3. Create `.env`, fill in your Fireworks key and a Jupyter token, and make it
-   private:
+   A submodule is a repository nested inside another repository; the outer
+   repository records which commit of the project it uses. You can also clone
+   a repository directly into `work/<name>`, put several repositories there,
+   or use loose files. See [`work/README.md`](work/README.md).
+
+3. Create `.env`, set the required values, and make it private:
 
    ```sh
    cp .env.example .env
    python3 -c 'import secrets; print(secrets.token_hex(24))'  # JUPYTER_TOKEN
-   # edit .env: set ANTHROPIC_API_KEY (Fireworks), JUPYTER_TOKEN, model if needed
+   # edit .env: set ANTHROPIC_API_KEY and JUPYTER_TOKEN
    chmod 600 .env
    ```
 
-4. Start it:
+   `.env.example` documents every available setting. At minimum, set
+   `ANTHROPIC_API_KEY` to your Fireworks key and `JUPYTER_TOKEN` to the value
+   printed above.
+
+4. Start the environment:
 
    ```sh
    bin/agent-start
    # or: docker compose up -d
    ```
 
-5. Open the printed JupyterLab URL, then click **Claude Code** in the launcher
-   (or open a terminal and run `claude`).
+   The first start builds the image; later starts reuse it. `agent-start`
+   prints the JupyterLab URL.
 
-## Layout
+5. Open the URL and use JupyterLab. Click **Claude Code** in the launcher to
+   open a terminal running the agent, or open a terminal and run `claude`.
 
-```text
-.
-├── .env                  # private: Fireworks key, model, ports, git identity, token
-├── .env.example
-├── CLAUDE.md             # template instructions copied into the container
-├── Dockerfile
-├── docker-compose.yml
-├── bin/                  # agent-start, agent-stop, agent-status, agent-exec, agent-claude
-├── jupyter/              # entrypoint, launcher, Emacs and terminal settings
-├── proxy/                # keyproxy: the only component that holds the key
-├── skills/               # Claude Code skills copied into the session dir
-├── sessions/             # persistent Claude transcripts/config (user commits)
-└── work/                 # mounted at /work; project repositories live here
-```
+## Everyday use
+
+| Command | What it does |
+|---|---|
+| `bin/agent-start` | Build if needed, start the containers, and print the JupyterLab URL. |
+| `bin/agent-status` | Show container status and reprint the JupyterLab URL. |
+| `bin/agent-stop` | Stop and remove the containers. |
+| `bin/agent-claude` | Open Claude Code in a terminal in the container. |
+| `bin/agent-exec <command>` | Run a command inside the agent container (for example `bin/agent-exec bash`). |
+
+Inside JupyterLab you can browse and edit `work/`, open notebooks, use the
+built-in terminal, and run Emacs with `emacs`.
+
+Claude Code edits and commits the project under `/work`. The agent is
+instructed not to manage the outer repository or `sessions/`. Commit the outer
+repository on the host when you want to record session history or template
+changes.
+
+After changing `Dockerfile`, `requirements.txt`, or a build override, rebuild
+with `bin/agent-start --build`.
 
 ## Configuration
 
@@ -77,96 +142,108 @@ variable.
 | `BASE_IMAGE` | CPU `python-3.13` | Optional base-image override (for example CUDA); rebuild after changing. |
 | `CLAUDE_CODE_VERSION` | `latest` | Optional Claude Code npm version pin; rebuild after changing. |
 
-**Keyproxy port.** `keyproxy` deliberately has no `ports:` mapping. `expose`
-only makes `KEYPROXY_PORT` reachable on the project's Compose network, so there
-is no `localhost:4141` host port. The agent's `ANTHROPIC_BASE_URL` follows
+Fireworks is the default provider. To use another Anthropic-compatible
+endpoint, set `ANTHROPIC_UPSTREAM` and the model variables in `.env`.
+
+**Keyproxy port.** The `keyproxy` service has no `ports:` mapping. Its `expose`
+entry makes `KEYPROXY_PORT` reachable only on the project's Compose network, so
+there is no `localhost:4141` host port. The agent's `ANTHROPIC_BASE_URL` follows
 `KEYPROXY_PORT` automatically. On Linux, the host can sometimes route directly
-to container bridge IPs; if that matters for your threat model, add a host
-firewall rule. On Docker Desktop (macOS/Windows), container IPs are not exposed
-to the host.
+to container bridge IPs; add a host firewall rule if that matters for your
+threat model. On Docker Desktop (macOS and Windows), container IPs are not
+exposed to the host.
 
 `docker compose config` expands `.env`; avoid sharing its output.
 
 ## Security model
 
-- **The agent never sees the API key.** The `keyproxy` Compose service mounts
-  `.env` at `/root/envfile`, reads `ANTHROPIC_API_KEY`, and injects
+- **The agent never sees the API key.** The `keyproxy` service mounts `.env` at
+  `/root/envfile`, reads `ANTHROPIC_API_KEY`, and injects
   `Authorization: Bearer <key>` into requests. The `agent` container talks to
   the internal keyproxy URL (`http://keyproxy:<KEYPROXY_PORT>`) with a
-  placeholder token; it receives no key env var and has no key file. The proxy
-  has no published port, no Docker socket, a read-only root filesystem, all
-  capabilities dropped, and `no-new-privileges`.
-- **No sudo or privilege escalation.** The image removes any jovyan sudoers
-  entry, disables the setuid bit on `sudo`, and Compose sets
+  placeholder token; it receives no key environment variable and has no key
+  file. The proxy has no published port, no Docker socket, a read-only root
+  filesystem, all capabilities dropped except `DAC_READ_SEARCH` (needed to read
+  the host-owned `.env`), and `no-new-privileges`.
+- **No sudo or privilege escalation.** The image has no sudoers entry for
+  `jovyan`, the setuid bit on `sudo` is disabled, and Compose sets
   `no-new-privileges:true` on the agent. Running as a non-root user, the agent
   cannot become root inside the container.
-- **The outer repository is not mounted.** The agent sees `work/` (as `/work`),
-  `sessions/` (as `/sessions`), submodule git metadata (as `/.git/modules`),
-  and read-only copies of `CLAUDE.md`/`skills/` (as `/agent`). It does not see
-  `.env` or the rest of the outer repository.
+- **Only the workspace, sessions, and instruction files are mounted.** The
+  agent sees `work/` (as `/work`), `sessions/` (as `/sessions`), submodule git
+  metadata (as `/.git/modules`), and read-only copies of `CLAUDE.md` and
+  `skills/` (as `/agent`). It does not see `.env` or the rest of the outer
+  repository.
 - **Jupyter is published only on localhost** (`127.0.0.1`) and protected by
   `JUPYTER_TOKEN`.
 
-Do not run `docker compose config` in a context where its output (which
-expands `.env`) will be shared.
-
 ## Git inside `/work`
 
-Only `work/` is mounted. A submodule normally keeps its git metadata in the
-outer repository's `.git/modules/` and writes a `.git` file such as
-`gitdir: ../../.git/modules/<name>`. Compose mounts `./.git/modules` at
-`/.git/modules`, so that pointer resolves and git works normally inside the
-container: `status`, `diff`, `log`, `add`, `commit`, and so on. No wrapper or
-special command is needed.
+A submodule keeps its git metadata in the outer repository's `.git/modules/`
+and writes a `.git` file inside the submodule that points to it, for example:
 
-What you do on the host:
+```text
+gitdir: ../../.git/modules/<submodule-name>
+```
 
-1. Create `.env` (one-time).
-2. `git submodule add <url> work/<name>` (normal).
-3. `bin/agent-start` or `docker compose up`.
+Compose mounts `./.git/modules` at `/.git/modules`, so that pointer resolves
+and the submodule's `core.worktree` resolves to `/work/<name>`. Git works
+normally inside the container: `status`, `diff`, `log`, `add`, and `commit`
+need no wrapper or special command.
 
-If `work/` has no submodule, `.git/modules` may not exist; `bin/agent-start`
-creates it. A direct `docker compose up` without it fails rather than creating
-a root-owned directory; run `mkdir -p .git/modules` first.
+The mount exposes only submodule git metadata, not the outer repository's main
+`.git`. The container sets `safe.directory=*` (it is a single-user sandbox) and
+uses the `GIT_AUTHOR_*` and `GIT_COMMITTER_*` values from `.env` (committer
+falls back to author when blank), so commits work even when bind-mount
+ownership differs.
 
-The mount exposes only submodule gitdirs, not the outer repository's main
-`.git`. The container sets `safe.directory=*` (a single-user sandbox) and uses
-the `GIT_AUTHOR_*` / `GIT_COMMITTER_*` values from `.env` (committer falls back
-to author when blank), so commits work even when bind-mount ownership differs.
-Push credentials are not mounted; commit in the container, push on the host, or
-explicitly mount an SSH agent. See [`work/README.md`](work/README.md).
+If `work/` has no submodule, `.git/modules` may not exist. `bin/agent-start`
+creates it; a direct `docker compose up` without it fails rather than creating
+a root-owned directory, so run `mkdir -p .git/modules` first.
+
+Push credentials are not mounted. Commit inside the container, push from the
+host, or explicitly mount an SSH agent socket. Do not copy private keys into
+the repository. See [`work/README.md`](work/README.md).
 
 ## Sessions and handoff
 
-Claude Code uses `CLAUDE_CONFIG_DIR=/sessions/claude`, so transcripts land in
-`sessions/claude/projects/-work/<session-id>.jsonl`. The user commits session
-files in the outer repository; the agent is instructed not to manage them.
-`claude --resume` continues a previous session. `.gitattributes` uses
-`merge=union` for transcripts to make concurrent appends less painful, but
-review handoffs carefully. Transcripts are plaintext and may contain project
-data; do not commit secrets. See [`sessions/README.md`](sessions/README.md).
+Claude Code uses `CLAUDE_CONFIG_DIR=/sessions/claude`, so transcripts are
+written to `sessions/claude/projects/-work/<session-id>.jsonl`. The outer
+repository owns this directory; commit the transcripts when you want to resume
+work on another machine or hand it to someone else.
 
-## Instructions and skills
+Inside the container:
+
+```sh
+claude --resume
+claude --resume <session-id>
+```
+
+`.gitattributes` marks transcripts with `merge=union`, so concurrent appends
+merge instead of conflicting, though the result can be semantically messy.
+Review handoffs and prefer separate sessions for parallel work.
+
+Transcripts are plaintext and can contain file contents, command output, and
+data. Do not commit secrets. See [`sessions/README.md`](sessions/README.md).
+
+## Instructions, skills, and Emacs
 
 - `CLAUDE.md` is copied to `/sessions/claude/CLAUDE.md` at container start and
-  applies in every session. Edit the outer file; restart the container.
+  applies in every session. Edit the outer file and restart the container to
+  apply changes.
 - `skills/<name>/SKILL.md` is copied to `/sessions/claude/skills/` at start.
-  The included `immlib` skill documents the `immlib`/`pcollections` lazy
+  The included `immlib` skill covers the `immlib` and `pcollections` lazy
   immutable paradigm, workflows, units, and NumPy/PyTorch/pint-tolerant math.
-  Add skills in the outer `skills/` directory; restart after adding one.
-- `requirements.txt` pins `immlib` and `pcollections` to public 1.x GitHub
-  revisions. PyPI still serves the old 0.x releases, which use a different
-  (pimms-based) API than the skill and this template target. Adjust the pins
-  if you are developing against a local branch.
-
-## Emacs
-
-`emacs-nox` is installed and `jupyter/emacs.el` is copied to `~/.emacs`, so
-Emacs works in a JupyterLab terminal as before.
+  Add skills in `skills/` and restart the container.
+- `requirements.txt` pins `immlib` and `pcollections` to public 1.x revisions.
+  PyPI's default releases use the 0.x API, so the pins are intentional; change
+  them if you use a different branch.
+- Emacs is installed as `emacs-nox`, and `jupyter/emacs.el` is installed as
+  `~/.emacs`. Run `emacs` in a JupyterLab terminal.
 
 ## Base image and GPU
 
-The default is the CPU image:
+The default base image is CPU-only:
 
 ```text
 quay.io/jupyter/pytorch-notebook:python-3.13
@@ -178,25 +255,53 @@ For CUDA, set `BASE_IMAGE` in `.env`, for example:
 BASE_IMAGE=quay.io/jupyter/pytorch-notebook:cuda12-python-3.13
 ```
 
-then rebuild with `bin/agent-start --build` (or
-`docker compose build --no-cache`).
+Then rebuild with `bin/agent-start --build` or
+`docker compose build --no-cache`.
+
+## Repository layout
+
+| Path | Purpose |
+|---|---|
+| `.env` | Private credentials and settings; ignored by git. |
+| `.env.example` | Documented template for `.env`. |
+| `CLAUDE.md` | Instructions loaded into every Claude Code session. |
+| `Dockerfile` | Builds the JupyterLab and Claude Code image. |
+| `docker-compose.yml` | Defines the agent and keyproxy services. |
+| `bin/` | Start, stop, status, exec, and Claude helpers. |
+| `jupyter/` | Container entrypoint, launcher, Emacs, and terminal settings. |
+| `proxy/` | The keyproxy service that holds the API key. |
+| `skills/` | Claude Code skills copied into the session directory. |
+| `sessions/` | Persistent transcripts and Claude settings. |
+| `work/` | The project workspace, mounted at `/work`. |
 
 ## Troubleshooting
 
-- **`Missing .env` / key empty.** Copy `.env.example`, add the Fireworks key,
-  `chmod 600 .env`.
-- **Mount error for `.git/modules`.** Run `bin/agent-start` (it creates the
-  directory), or `mkdir -p .git/modules`.
-- **Claude Code returns 401/403.** Check the Fireworks key in `.env` and
+- **`dependency failed to start: container agent-keyproxy is unhealthy`** or
+  **`PermissionError: /root/envfile`.** Run
+  `docker compose logs --tail=100 keyproxy`. The most common cause is a missing
+  or empty `ANTHROPIC_API_KEY` in `.env`; keyproxy reads the mounted file, not
+  your shell environment. On native Linux, the bind-mounted `.env` keeps your
+  host UID and `600` mode; the keyproxy keeps `DAC_READ_SEARCH` so root can
+  read it. Do not remove that capability unless you change how the key is
+  mounted. On SELinux hosts, bind mounts also need the shared `z` label; the
+  Compose file includes it, so keep the label if you customize the mounts.
+  Rootless Docker, user-namespace remapping, or a root-squashing filesystem
+  can also deny access; check `getenforce`, `ls -Z .env`, the file's `stat`,
+  and the container's `id`.
+- **`Missing .env` or an empty key.** Copy `.env.example`, set
+  `ANTHROPIC_API_KEY` and `JUPYTER_TOKEN`, and run `chmod 600 .env`.
+- **Mount error for `.git/modules`.** Run `bin/agent-start`, which creates the
+  directory, or run `mkdir -p .git/modules` before `docker compose up`.
+- **Claude Code returns 401 or 403.** Check the Fireworks key in `.env` and
   whether the model name is valid for your account.
-- **Launcher button shows an error.** Check `docker compose logs agent`. The
-  named server is served at `/<base_url>claude/`, and ttyd's `--base-path` must
-  match it; if you change the server name in
-  `jupyter/claude_server_config.py`, update `jupyter/claude-terminal.sh`
-  accordingly.
+- **The launcher button shows an error.** Check `docker compose logs agent`.
+  The launcher serves the terminal at the `/claude/` path under the Jupyter
+  base URL, and ttyd's `--base-path` must match it. If you change the server
+  name in `jupyter/claude_server_config.py`, update
+  `jupyter/claude-terminal.sh` too.
 - **Permission errors on bind mounts (Linux).** The container runs as
   `jovyan` (uid 1000). Make `work/`, `sessions/`, and the submodule gitdir
   writable by uid 1000, or run the container with a matching user.
-- **Jupyter token.** It is in `.env`; `bin/agent-status` reprints the URL. If
-  `JUPYTER_TOKEN` is empty, Jupyter generates a random token at startup; set a
-  value in `.env` or read it from `docker compose logs agent`.
+- **Jupyter token.** The token is in `.env`; `bin/agent-status` reprints the
+  URL. If `JUPYTER_TOKEN` is empty, Jupyter generates a random token at startup;
+  set a value in `.env` or read it from `docker compose logs agent`.

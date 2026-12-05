@@ -14,10 +14,10 @@ Use this skill before writing scientific code that uses `immlib` or
   `plan` DAGs, `plandict` instances, `planobject` classes whose attributes are
   lazily computed, `Quantity`/units, and the `immlib.math` namespace.
 
-This skill targets **immlib 1.x** (development branch `dev/v1`, currently
-`1.0.0rc2`) and **pcollections 1.x** (`1.0.0rc1`). PyPI still serves the old
-pimms-based `immlib 0.1.x` / `pcollections 0.4.x`, which have a different API;
-check `immlib.__version__` if anything here seems missing.
+This skill targets **immlib 1.x** (`dev/v1`, version `1.0.0rc2`) and
+**pcollections 1.x** (`1.0.0rc1`). PyPI's default releases use the older
+0.x/pimms-based API, which differs from the API described here; check
+`immlib.__version__` if something seems missing.
 
 There is **no `PCollection`, `PMap`, `PList`, or `PArray` type** in these
 libraries. If you find yourself writing those names, stop and use the actual

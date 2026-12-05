@@ -53,8 +53,8 @@ COPY jupyter/settings.json /usr/local/share/agent/settings.json
 COPY jupyter/claude-config.json /usr/local/share/agent/claude-config.json
 RUN chmod 755 /usr/local/bin/agent-entrypoint.sh /usr/local/bin/claude-terminal.sh
 
-# Retained Emacs setup (the user runs Emacs in the JupyterLab terminal) and
-# terminal appearance.
+# Emacs setup (Emacs is available in JupyterLab terminals) and terminal
+# appearance.
 COPY --chown="${NB_USER}:${NB_GROUP}" jupyter/emacs.el "${HOME}/.emacs"
 COPY --chown="${NB_USER}:${NB_GROUP}" \
     jupyter/terminal.jupyterlab-settings.json \

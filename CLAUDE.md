@@ -21,7 +21,7 @@ For a notebook, put the same two lines in the first Markdown cell. Do not add
 the notice to data files, generated files, lock files, or Markdown.
 
 The human reviewer changes the second line to say that a human has reviewed
-the code (canonically):
+the code, for example:
 
 ```text
 This file was written using an LLM and has been reviewed by a human.

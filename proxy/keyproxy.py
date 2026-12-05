@@ -45,7 +45,7 @@ HOP_BY_HOP = {
     "upgrade",
 }
 
-# Headers we never forward from the client, or that we replace.
+# Headers not forwarded from the client; these are discarded or replaced.
 CLIENT_SKIP = HOP_BY_HOP | {
     "host",
     "authorization",
@@ -54,7 +54,7 @@ CLIENT_SKIP = HOP_BY_HOP | {
     "accept-encoding",
 }
 
-# Headers we never copy from the upstream response. Server/Date are added by
+# Headers not copied from the upstream response. Server/Date are added by
 # BaseHTTPRequestHandler; skipping the upstream copies avoids duplicates.
 RESPONSE_SKIP = HOP_BY_HOP | {
     "content-length",

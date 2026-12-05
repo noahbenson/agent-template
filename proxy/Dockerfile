@@ -5,6 +5,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 COPY keyproxy.py /usr/local/bin/keyproxy.py
 
-# Runs as root only so it can read /root/envfile. The container is private:
-# no published ports, no Docker socket, capabilities dropped, read-only root.
+# Runs as root with only DAC_READ_SEARCH, so it can read /root/envfile even
+# when the bind-mounted file keeps its host UID and 600 permissions. The
+# container is private: no published ports, no Docker socket, read-only root.
 ENTRYPOINT ["python", "-I", "/usr/local/bin/keyproxy.py"]
