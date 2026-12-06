@@ -68,7 +68,8 @@ RUN chmod 755 \
       /usr/local/bin/agent-apptainer-entrypoint.sh \
       /usr/local/bin/claude-terminal.sh \
       /usr/local/bin/agent-statusline \
- && mkdir -p /sessions /sock /share /home/agent /run/keyproxy /.git/modules
+ && mkdir -p /sessions /sock /share /home/agent /run/keyproxy /.git/modules \
+ && chmod 644 /usr/local/share/agent/themes/high-contrast-black.json
 
 # Build the small JupyterLab extension that groups launcher entries into
 # Python / Agent / Other rows, keeps the terminal fallback, and collapses the

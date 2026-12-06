@@ -58,6 +58,7 @@ From: quay.io/jupyter/pytorch-notebook:python-3.13
     jupyter labextension disable "@jupyterlab/apputils-extension:announcements" || true
 
     mkdir -p /sessions /sock /share /home/agent /run/keyproxy /.git/modules
+    chmod 644 /usr/local/share/agent/themes/high-contrast-black.json
     chmod 755 \
         /usr/local/bin/agent-entrypoint.sh \
         /usr/local/bin/agent-apptainer-entrypoint.sh \
