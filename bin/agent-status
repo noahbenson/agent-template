@@ -12,10 +12,11 @@ fi
 env_value() {
     # Optional keys may be absent. Keep a missing key from failing the
     # assignment under set -e/pipefail.
-    { grep -E "^[[:space:]]*(export[[:space:]]+)?$1=" .env || true; } \
+    { grep -E "^[[:space:]]*(export[[:space:]]+)?$1[[:space:]]*=" .env || true; } \
         | tail -n 1 \
         | cut -d= -f2- \
-        | tr -d "\"'"
+        | sed 's/^[[:space:]]*//' \
+        | tr -d "\"'\r"
 }
 
 port="${AGENT_PORT:-$(env_value AGENT_PORT)}"

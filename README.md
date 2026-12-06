@@ -105,8 +105,8 @@ dependencies on the host.
    ```
 
    The first start builds the image; later starts reuse it. `agent-start`
-   prints the JupyterLab URL, or the Unix socket forwarding instructions in
-   sock mode. Always use `bin/agent-start`: plain `docker compose up` cannot
+   prints the Jupyter URL and login token, or the Unix socket forwarding
+   instructions in sock mode. Always use `bin/agent-start`: plain `docker compose up` cannot
    choose between TCP and socket mode and exits with instructions.
 
 5. Open the printed URL and use Jupyter. In sock mode, follow the printed
@@ -123,7 +123,7 @@ dependencies on the host.
 
 | Command | What it does |
 |---|---|
-| `bin/agent-start` | Build if needed, start the containers, and print the Jupyter URL or Unix socket forwarding instructions. |
+| `bin/agent-start` | Build if needed, start the containers, and print the Jupyter URL/token or Unix socket forwarding instructions. |
 | `bin/agent-status` | Show container status and reprint the connection details. |
 | `bin/agent-stop` | Stop and remove the containers. |
 | `bin/agent-claude` | Open Claude Code in a terminal in the container. |
