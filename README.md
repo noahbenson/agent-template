@@ -106,6 +106,25 @@ external read-only directory.
 The image includes `pdftotext` and `pdfinfo` from `poppler-utils`, plus `pypdf`,
 for working with PDF references.
 
+## Cost estimates
+
+Claude Code reports its own local estimate in `/cost`, the status line, and
+`total_cost_usd`; it is not a Fireworks invoice. The template configures
+`modelPricing` in `jupyter/settings.json` for the default Fireworks model,
+DeepSeek V4.1 Flash 1017, using Fireworks Standard rates from
+[fireworks.ai/pricing](https://fireworks.ai/pricing):
+
+- input: $0.30 per million tokens;
+- output: $1.20 per million tokens;
+- cached input: $0.006 per million tokens;
+- cache writes: no fee.
+
+If you change `CLAUDE_MODEL` or use a different Fireworks pricing tier, update
+that block to match. Existing sessions may retain estimates computed before a
+pricing change; Fireworks billing remains authoritative. The entrypoint merges
+the template pricing into an existing `/sessions/claude/settings.json` without
+overriding model IDs you have already configured.
+
 ## Requirements
 
 - Docker Desktop (macOS or Windows) or Docker Engine with Compose v2 (Linux)
