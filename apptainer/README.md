@@ -188,6 +188,13 @@ This is **not** a hard key boundary:
 The keyproxy protects against accidental key exposure and narrows the attack
 surface; it does not make a malicious same-UID agent safe.
 
+## Claude Code theme
+
+The shared image and entrypoint select the custom High Contrast Black Claude
+Code theme (`jupyter/themes/high-contrast-black.json`) with a black terminal
+background. The theme file is copied into the Apptainer `CLAUDE_CONFIG_DIR`.
+Existing custom or light Claude themes are preserved.
+
 ## Security comparison
 
 | Control | Docker backend | Apptainer backend |

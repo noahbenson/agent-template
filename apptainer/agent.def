@@ -13,6 +13,7 @@ From: quay.io/jupyter/pytorch-notebook:python-3.13
     jupyter/settings.json /usr/local/share/agent/settings.json
     jupyter/claude-config.json /usr/local/share/agent/claude-config.json
     jupyter/claude-icon.svg /usr/local/share/agent/claude-icon.svg
+    jupyter/themes/high-contrast-black.json /usr/local/share/agent/themes/high-contrast-black.json
     jupyter/emacs.el /usr/local/share/agent/emacs.el
     jupyter/terminal.jupyterlab-settings.json /usr/local/share/agent/terminal.jupyterlab-settings.json
     jupyter/claude-launcher-extension /tmp/claude-launcher-extension

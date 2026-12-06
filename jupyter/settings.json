@@ -1,6 +1,6 @@
 {
   "cleanupPeriodDays": 3650,
-  "theme": "dark",
+  "theme": "custom:high-contrast-black",
   "statusLine": {
     "type": "command",
     "command": "/usr/local/bin/agent-statusline",

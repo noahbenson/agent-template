@@ -59,6 +59,7 @@ RUN printf '\n' >> /etc/jupyter/jupyter_server_config.py \
 COPY jupyter/settings.json /usr/local/share/agent/settings.json
 COPY jupyter/claude-config.json /usr/local/share/agent/claude-config.json
 COPY jupyter/claude-icon.svg /usr/local/share/agent/claude-icon.svg
+COPY jupyter/themes/high-contrast-black.json /usr/local/share/agent/themes/high-contrast-black.json
 COPY jupyter/emacs.el /usr/local/share/agent/emacs.el
 COPY jupyter/terminal.jupyterlab-settings.json /usr/local/share/agent/terminal.jupyterlab-settings.json
 COPY apptainer/entrypoint.sh /usr/local/bin/agent-apptainer-entrypoint.sh
