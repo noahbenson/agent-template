@@ -16,22 +16,46 @@ env_value() {
         | tr -d "\"'"
 }
 
-ids="$(docker compose ps -q agent)"
+port="${AGENT_PORT:-$(env_value AGENT_PORT)}"
+port="${port:-8888}"
+compose_files=(-f docker-compose.yml)
+if [ "${port}" != "sock" ]; then
+    compose_files+=(-f docker-compose.tcp.yml)
+fi
+ids="$(docker compose "${compose_files[@]}" ps -q agent)"
 if [ -z "${ids}" ]; then
     echo "Agent not running."
     exit 0
 fi
 
-docker compose ps
-
-port="$(env_value AGENT_PORT)"
-port="${port:-8888}"
-token="$(env_value JUPYTER_TOKEN)"
-url="http://127.0.0.1:${port}/lab"
-if [ -n "${token}" ]; then
-    url="${url}?token=${token}"
-fi
+docker compose "${compose_files[@]}" ps
 
 echo
-echo "JupyterLab:  ${url}"
+if [ "${port}" = "sock" ]; then
+    echo "JupyterLab Unix socket:"
+    echo "  ${here}/sock/0"
+    if [ -S "${here}/sock/0" ]; then
+        echo "  (socket present)"
+    else
+        echo "  (socket missing)"
+    fi
+    cat <<EOF
+
+To forward it from an existing SSH session:
+  1. Press Enter, then type: ~C
+  2. At the ssh> prompt, paste:
+     -L 8888:${here}/sock/0
+  3. Open: http://localhost:8888
+
+Change the local port 8888 if it is already in use.
+EOF
+else
+    token="${JUPYTER_TOKEN:-$(env_value JUPYTER_TOKEN)}"
+    url="http://127.0.0.1:${port}/lab"
+    if [ -n "${token}" ]; then
+        url="${url}?token=${token}"
+    fi
+    echo "JupyterLab:  ${url}"
+fi
+
 echo "Sessions:    ${here}/sessions/claude/projects/-work"

@@ -1,0 +1,10 @@
+# TCP mode override, selected by bin/agent-start for numeric AGENT_PORT.
+services:
+  agent:
+    environment:
+      JUPYTER_TOKEN: "${JUPYTER_TOKEN:-}"
+    ports:
+      - target: 8888
+        published: "${AGENT_PORT:-8888}"
+        host_ip: 127.0.0.1
+        protocol: tcp

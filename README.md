@@ -19,10 +19,10 @@ session history, skills, and agent instructions.
 The project itself lives in one or more git repositories under `work/`. The
 `work/` directory is not itself a git repository; each project repository is a
 subdirectory such as `work/<name>`. The container mounts `work/` as `/work`,
-`share/` as `/share`, the session directory, and the read-only instruction
-files; the rest of the outer repository, including `.env`, is not mounted. A
-common setup is one git submodule under `work/`, but `work/` may hold several
-repositories, loose files, or nothing.
+`share/` as `/share`, `sock/` as `/sock`, the session directory, and the
+read-only instruction files; the rest of the outer repository, including
+`.env`, is not mounted. A common setup is one git submodule under `work/`, but
+`work/` may hold several repositories, loose files, or nothing.
 
 ## How it fits together
 
@@ -31,6 +31,7 @@ outer repository
 ├── .env                    credentials and settings (never committed)
 ├── work/           ──────► /work        project files the agent can edit
 ├── share/          ──────► /share       files shared with the host
+├── sock/           ──────► /sock        JupyterLab Unix socket (sock mode)
 ├── sessions/       ──────► /sessions    transcripts and Claude settings
 ├── CLAUDE.md       ──────► /agent       instructions loaded every session
 ├── skills/         ──────► /agent       on-demand instructions for Claude
@@ -45,6 +46,8 @@ outer repository
 - **`share/`** — files shared between the host and the container, such as
   datasets or scratch files. Its contents are ignored by git except for its
   README.
+- **`sock/`** — the JupyterLab Unix socket used when `AGENT_PORT=sock`; only
+  its README is tracked.
 - **`sessions/`** — Claude Code's transcripts and settings, saved across
   container restarts and available for handoff.
 - **`CLAUDE.md`** — project-wide instructions loaded at the start of every
@@ -92,20 +95,22 @@ dependencies on the host.
    ```
 
    `.env.example` documents every available setting. At minimum, set
-   `ANTHROPIC_API_KEY` to your Fireworks key and `JUPYTER_TOKEN` to the value
-   printed above.
+   `ANTHROPIC_API_KEY` to your Fireworks key. Set `JUPYTER_TOKEN` for TCP
+   mode; it is ignored in sock mode.
 
 4. Start the environment:
 
    ```sh
    bin/agent-start
-   # or: docker compose up -d
    ```
 
    The first start builds the image; later starts reuse it. `agent-start`
-   prints the JupyterLab URL.
+   prints the JupyterLab URL, or the Unix socket forwarding instructions in
+   sock mode. Always use `bin/agent-start`: plain `docker compose up` cannot
+   choose between TCP and socket mode and exits with instructions.
 
-5. Open the URL and use JupyterLab. In the launcher:
+5. Open the printed URL and use JupyterLab. In sock mode, follow the printed
+   SSH forwarding instructions first. In the launcher:
    - **Claude Code (New Window)** opens a browser terminal running the agent.
    - **Claude Code (JupyterLab Terminal)** opens a terminal inside JupyterLab
      and runs the agent there.
@@ -116,8 +121,8 @@ dependencies on the host.
 
 | Command | What it does |
 |---|---|
-| `bin/agent-start` | Build if needed, start the containers, and print the JupyterLab URL. |
-| `bin/agent-status` | Show container status and reprint the JupyterLab URL. |
+| `bin/agent-start` | Build if needed, start the containers, and print the JupyterLab URL or Unix socket forwarding instructions. |
+| `bin/agent-status` | Show container status and reprint the connection details. |
 | `bin/agent-stop` | Stop and remove the containers. |
 | `bin/agent-claude` | Open Claude Code in a terminal in the container. |
 | `bin/agent-exec <command>` | Run a command inside the agent container (for example `bin/agent-exec bash`). |
@@ -152,13 +157,13 @@ variable.
 | Variable | Default | Purpose |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | — | Fireworks key. Read only by `keyproxy`; never passed to the agent. |
-| `JUPYTER_TOKEN` | — | JupyterLab login token. |
+| `JUPYTER_TOKEN` | — | JupyterLab login token in TCP mode; ignored in sock mode. |
 | `AGENT_TITLE` | `JupyterLab` | Browser tab/application title; set it per project to distinguish Docker instances. |
 | `CLAUDE_MODEL` | `accounts/fireworks/models/deepseek-v4p1-flash-1017` | Model name sent to Fireworks. |
 | `CLAUDE_MODEL_NAME` | `DeepSeek V4.1 Flash` | Human-readable model label. |
 | `CLAUDE_CODE_MAX_CONTEXT_TOKENS` | `200000` | Context window advertised to Claude Code. |
 | `ANTHROPIC_UPSTREAM` | `https://api.fireworks.ai/inference` | Anthropic-compatible endpoint used by `keyproxy`. |
-| `AGENT_PORT` | `8888` | JupyterLab port, inside the container and published on `127.0.0.1` (use >= 1024). |
+| `AGENT_PORT` | `8888` | Host port for JupyterLab, or `sock` for a Unix socket at `sock/0` (no TCP, auth disabled). The container Jupyter port is always 8888. |
 | `KEYPROXY_PORT` | `4141` | Internal keyproxy port on the Compose network; not published to the host. |
 | `GIT_AUTHOR_NAME` / `GIT_AUTHOR_EMAIL` | `Agent` / `agent@localhost` | Author identity for commits made in the container. |
 | `GIT_COMMITTER_NAME` / `GIT_COMMITTER_EMAIL` | blank | Committer identity; blank falls back to the author values. |
@@ -178,6 +183,54 @@ exposed to the host.
 
 `docker compose config` expands `.env`; avoid sharing its output.
 
+## Unix socket mode
+
+Set `AGENT_PORT=sock` in `.env` to make JupyterLab reachable through a Unix
+socket. This is useful on a server where the socket is forwarded to the
+connecting user.
+
+Run:
+
+```sh
+bin/agent-start
+```
+
+In this mode `bin/agent-start` prints the absolute socket path and forwarding
+instructions, for example:
+
+```text
+JupyterLab Unix socket:
+  /path/to/repo/sock/0
+
+To forward it from an existing SSH session:
+  1. Press Enter, then type: ~C
+  2. At the ssh> prompt, paste:
+     -L 8888:/path/to/repo/sock/0
+  3. Open: http://localhost:8888
+
+Change the local port 8888 if it is already in use.
+```
+
+In sock mode:
+
+- JupyterLab listens only on `/sock/0`; no TCP port is published.
+- Jupyter token and password authentication are disabled. `JUPYTER_TOKEN` is
+  ignored; the `0600` socket is the security boundary. On Linux the container
+  runs as uid 1000, so the host user and forwarding process must have that uid
+  (or run as root); do not make `sock/` world-writable or expose a forwarder
+  on a public interface.
+- The socket file is `sock/0` on the host, owned by the container user, and is
+  ignored by git. Only `sock/README.md` is tracked.
+- Any existing `sock/0` is deleted when a container starts, so only one
+  container may use this directory at a time.
+- Use `bin/agent-start` to start the project. Plain `docker compose up` exits
+  with a message because Compose cannot choose TCP vs socket mode from
+  `AGENT_PORT`.
+
+Unix sockets in bind-mounted directories are reliable on Linux. Some Docker
+Desktop versions cannot create or chmod socket files in bind mounts; use
+socket mode on the target Linux server. See [`sock/README.md`](sock/README.md).
+
 ## Security model
 
 - **The agent never sees the API key.** The `keyproxy` service mounts `.env` at
@@ -192,13 +245,15 @@ exposed to the host.
   `jovyan`, the setuid bit on `sudo` is disabled, and Compose sets
   `no-new-privileges:true` on the agent. Running as a non-root user, the agent
   cannot become root inside the container.
-- **Only the workspace, share, sessions, and instruction files are mounted.**
-  The agent sees `work/` (as `/work`), `share/` (as `/share`), `sessions/` (as
-  `/sessions`), submodule git metadata (as `/.git/modules`), and read-only
-  copies of `CLAUDE.md` and `skills/` (as `/agent`). It does not see `.env` or
-  the rest of the outer repository.
-- **Jupyter is published only on localhost** (`127.0.0.1`) and protected by
-  `JUPYTER_TOKEN`.
+- **Only the workspace, share, socket, sessions, and instruction files are
+  mounted.** The agent sees `work/` (as `/work`), `share/` (as `/share`),
+  `sock/` (as `/sock`), `sessions/` (as `/sessions`), submodule git metadata
+  (as `/.git/modules`), and read-only copies of `CLAUDE.md` and `skills/` (as
+  `/agent`). It does not see `.env` or the rest of the outer repository.
+- **Jupyter is published only on localhost** (`127.0.0.1`) in TCP mode and
+  protected by `JUPYTER_TOKEN`. In sock mode there is no TCP listener;
+  Jupyter authentication is disabled and the `0600` socket plus forwarding
+  permissions are the boundary.
 
 ## Git inside `/work`
 
@@ -316,6 +371,7 @@ Then rebuild with `bin/agent-start --build` or
 | `skills/` | Claude Code skills copied into the session directory. |
 | `sessions/` | Persistent transcripts and Claude settings. |
 | `share/` | Files shared between the host and the container; contents are ignored by git. |
+| `sock/` | JupyterLab Unix socket directory; contents are ignored by git except the README. |
 | `work/` | The project workspace, mounted at `/work`. |
 
 ## Troubleshooting
@@ -339,7 +395,20 @@ Then rebuild with `bin/agent-start --build` or
   `/work/<name>`. Git discovery is capped at `/work`, so the root
   `.git/modules` mount is not treated as a parent repository.
 - **Mount error for `.git/modules`.** Run `bin/agent-start`, which creates the
-  directory, or run `mkdir -p .git/modules` before `docker compose up`.
+  directory, or run `mkdir -p .git/modules` before `bin/agent-start`.
+- **`docker compose up` exits with a message about `bin/agent-start`.** This is
+  intentional: plain Compose cannot choose TCP vs socket mode from
+  `AGENT_PORT`. Use `bin/agent-start`. `docker compose ps`, `logs`, and
+  `down` still work directly.
+- **Sock mode: `sock/0` is missing or unusable.** Check
+  `docker compose logs agent` and `ls -l sock/0`. The container user must be
+  able to create the socket in `sock/`, and your forwarding process must be
+  able to open it. Unix sockets in bind mounts are reliable on Linux; Docker
+  Desktop may not expose them to the host.
+- **Sock mode: Jupyter logs `OSError: [Errno 22] Invalid argument` on
+  `/sock/0`.** This is a Docker Desktop limitation in chmod on socket files
+  inside bind mounts. Use native Linux, or a Docker Desktop version where this
+  is fixed.
 - **Claude Code returns 401 or 403.** Check the Fireworks key in `.env` and
   whether the model name is valid for your account.
 - **A Claude launcher button shows an error.** Check `docker compose logs agent`.
@@ -351,6 +420,8 @@ Then rebuild with `bin/agent-start --build` or
 - **Permission errors on bind mounts (Linux).** The container runs as
   `jovyan` (uid 1000). Make `work/`, `sessions/`, and the submodule gitdir
   writable by uid 1000, or run the container with a matching user.
-- **Jupyter token.** The token is in `.env`; `bin/agent-status` reprints the
-  URL. If `JUPYTER_TOKEN` is empty, Jupyter generates a random token at startup;
-  set a value in `.env` or read it from `docker compose logs agent`.
+- **Jupyter token.** In TCP mode the token is in `.env`; `bin/agent-status`
+  reprints the URL. If `JUPYTER_TOKEN` is empty, Jupyter generates a random
+  token at startup; set a value in `.env` or read it from
+  `docker compose logs agent`. In sock mode the token is ignored and
+  authentication is disabled.

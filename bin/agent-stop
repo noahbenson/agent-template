@@ -4,4 +4,18 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${here}"
 
-docker compose down "$@"
+port="${AGENT_PORT:-}"
+if [ -z "${port}" ] && [ -f .env ]; then
+    port="$(grep -E '^[[:space:]]*(export[[:space:]]+)?AGENT_PORT=' .env \
+        | tail -n 1 \
+        | cut -d= -f2- \
+        | tr -d "\"'")"
+fi
+port="${port:-8888}"
+
+compose_files=(-f docker-compose.yml)
+if [ "${port}" != "sock" ]; then
+    compose_files+=(-f docker-compose.tcp.yml)
+fi
+
+docker compose "${compose_files[@]}" down "$@"

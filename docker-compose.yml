@@ -12,6 +12,8 @@ services:
       - "./work:/work:z"
       # Files shared between the host and the container.
       - "./share:/share:z"
+      # JupyterLab's Unix socket when AGENT_PORT=sock.
+      - "./sock:/sock:z"
       # Claude Code's persistent config, settings, and transcripts.
       - "./sessions:/sessions:z"
       # Submodule gitdirs: resolves the relative `gitdir:` pointers in
@@ -55,17 +57,31 @@ services:
       GIT_AUTHOR_EMAIL: "${GIT_AUTHOR_EMAIL:-agent@localhost}"
       GIT_COMMITTER_NAME: "${GIT_COMMITTER_NAME:-${GIT_AUTHOR_NAME:-Agent}}"
       GIT_COMMITTER_EMAIL: "${GIT_COMMITTER_EMAIL:-${GIT_AUTHOR_EMAIL:-agent@localhost}}"
-      JUPYTER_TOKEN: ${JUPYTER_TOKEN:-}
       AGENT_TITLE: ${AGENT_TITLE:-}
-      JUPYTER_PORT: ${AGENT_PORT:-8888}
+      AGENT_PORT: ${AGENT_PORT:-8888}
+      AGENT_STARTED_BY_WRAPPER: ${AGENT_STARTED_BY_WRAPPER:-}
+      JUPYTER_PORT: "8888"
       DOCKER_STACKS_JUPYTER_CMD: lab
-    ports:
-      - "127.0.0.1:${AGENT_PORT:-8888}:${AGENT_PORT:-8888}"
     security_opt:
       - no-new-privileges:true
     depends_on:
+      use-bin-agent-start:
+        condition: service_completed_successfully
       keyproxy:
         condition: service_healthy
+
+  # Compose cannot choose TCP vs Unix-socket mode from AGENT_PORT. This
+  # one-shot guard blocks plain `docker compose up` unless bin/agent-start
+  # supplied the marker.
+  use-bin-agent-start:
+    image: alpine:3.20
+    command: ["sh", "/usr/local/bin/require-wrapper.sh"]
+    environment:
+      AGENT_STARTED_BY_WRAPPER: ${AGENT_STARTED_BY_WRAPPER:-}
+    volumes:
+      - "./jupyter/require-wrapper.sh:/usr/local/bin/require-wrapper.sh:ro,z"
+    network_mode: none
+    restart: "no"
 
   # Holds the Fireworks key. The agent container has no access to it: no key
   # env var, no key file, no published port, no Docker socket. The proxy

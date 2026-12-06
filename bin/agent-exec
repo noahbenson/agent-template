@@ -4,4 +4,4 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${here}"
 
-exec docker compose exec -it agent "$@"
+exec docker compose -f docker-compose.yml exec -it agent "$@"

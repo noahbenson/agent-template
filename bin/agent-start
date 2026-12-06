@@ -37,44 +37,95 @@ env_value() {
         | tr -d "\"'"
 }
 
+port="${AGENT_PORT:-$(env_value AGENT_PORT)}"
+port="${port:-8888}"
+case "${port}" in
+    sock) ;;
+    *[!0-9]*)
+        echo "Error: AGENT_PORT must be a number or 'sock' (got '${port}')." >&2
+        exit 1
+        ;;
+    *)
+        if [ "${port}" -lt 1 ] || [ "${port}" -gt 65535 ]; then
+            echo "Error: AGENT_PORT must be between 1 and 65535 (got '${port}')." >&2
+            exit 1
+        fi
+        ;;
+esac
+export AGENT_PORT="${port}"
+export AGENT_STARTED_BY_WRAPPER=1
+
+token="${JUPYTER_TOKEN:-$(env_value JUPYTER_TOKEN)}"
+
 if [ -z "$(env_value ANTHROPIC_API_KEY)" ]; then
     echo "Warning: ANTHROPIC_API_KEY is empty in .env." >&2
 fi
-if [ -z "$(env_value JUPYTER_TOKEN)" ]; then
-    echo "Warning: JUPYTER_TOKEN is empty; JupyterLab will be unauthenticated (localhost only)." >&2
+if [ "${port}" != "sock" ] && [ -z "${token}" ]; then
+    echo "Warning: JUPYTER_TOKEN is empty; Jupyter will generate a random token. Read it from: docker compose logs agent" >&2
 fi
 
 # Compose mounts ./.git/modules so submodule gitdirs resolve. `git submodule
 # add` creates it; for a workspace with no submodule yet, create it here so
-# Compose does not create a root-owned directory. The share mount must also
-# have a source directory.
-mkdir -p share
+# Compose does not create a root-owned directory. The share and sock mounts
+# must also have source directories.
+mkdir -p share sock
 if [ -d .git ]; then
     mkdir -p .git/modules
 fi
 
-docker compose up -d "$@"
+compose_files=(-f docker-compose.yml)
+if [ "${port}" != "sock" ]; then
+    compose_files+=(-f docker-compose.tcp.yml)
+fi
 
-port="$(env_value AGENT_PORT)"
-port="${port:-8888}"
-token="$(env_value JUPYTER_TOKEN)"
+AGENT_STARTED_BY_WRAPPER=1 docker compose "${compose_files[@]}" up -d "$@"
 
-# Give Jupyter a moment to accept connections.
-url="http://127.0.0.1:${port}/lab"
-for _ in $(seq 1 30); do
-    code="$(curl -s -o /dev/null -w '%{http_code}' "${url}" 2>/dev/null || true)"
-    if [ -n "${code}" ] && [ "${code}" != "000" ]; then
-        break
+if [ "${port}" = "sock" ]; then
+    for _ in $(seq 1 30); do
+        code="$(curl --unix-socket "${here}/sock/0" -s -o /dev/null -w '%{http_code}' http://localhost/lab 2>/dev/null || true)"
+        if [ -n "${code}" ] && [ "${code}" != "000" ]; then
+            break
+        fi
+        sleep 1
+    done
+
+    if [ -z "${code:-}" ] || [ "${code}" = "000" ]; then
+        echo "Warning: could not connect to the Unix socket; check: docker compose logs agent" >&2
     fi
-    sleep 1
-done
 
-if [ -n "${token}" ]; then
-    url="${url}?token=${token}"
+    cat <<EOF
+
+JupyterLab Unix socket:
+  ${here}/sock/0
+
+To forward it from an existing SSH session:
+  1. Press Enter, then type: ~C
+  2. At the ssh> prompt, paste:
+     -L 8888:${here}/sock/0
+  3. Open: http://localhost:8888
+
+Change the local port 8888 if it is already in use.
+EOF
+else
+    # Give Jupyter a moment to accept connections.
+    url="http://127.0.0.1:${port}/lab"
+    for _ in $(seq 1 30); do
+        code="$(curl -s -o /dev/null -w '%{http_code}' "${url}" 2>/dev/null || true)"
+        if [ -n "${code}" ] && [ "${code}" != "000" ]; then
+            break
+        fi
+        sleep 1
+    done
+
+    if [ -n "${token}" ]; then
+        url="${url}?token=${token}"
+    fi
+
+    echo
+    echo "JupyterLab:  ${url}"
 fi
 
 echo
-echo "JupyterLab:  ${url}"
 echo "Claude Code: click 'Claude Code' in the JupyterLab launcher, or run:"
 echo "             bin/agent-claude"
 echo "Sessions:    ${here}/sessions/claude/projects/-work"

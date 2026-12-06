@@ -4,6 +4,12 @@
 # JupyterLab with /work as the root directory.
 set -euo pipefail
 
+if [ "${AGENT_STARTED_BY_WRAPPER:-}" != "1" ]; then
+    echo "ERROR: Start this project with bin/agent-start." >&2
+    echo "Plain docker compose cannot choose TCP vs Unix-socket mode from AGENT_PORT." >&2
+    exit 1
+fi
+
 # Git identity for commits made by the agent inside the container. Committer
 # values are blank by default in .env and fall back to the author values.
 export GIT_AUTHOR_NAME="${GIT_AUTHOR_NAME:-Agent}"
@@ -56,8 +62,29 @@ PY
 # runs the before-notebook hooks (including conda activation), and executes the
 # command as the current user. Do not call start-notebook.sh directly: it
 # bypasses start.sh's hooks.
-args=(--ServerApp.root_dir=/work --ServerApp.port="${JUPYTER_PORT:-8888}")
-if [ -n "${JUPYTER_TOKEN:-}" ]; then
-    args+=(--IdentityProvider.token="${JUPYTER_TOKEN}")
+args=(--ServerApp.root_dir=/work)
+if [ "${AGENT_PORT:-}" = "sock" ]; then
+    # JupyterLab listens only on the host-mounted Unix socket. Remove a stale
+    # socket (only one container may use this directory) and disable token and
+    # password authentication; the 0600 socket is the security boundary.
+    if [ ! -d /sock ] || [ ! -w /sock ]; then
+        echo "ERROR: /sock is missing or not writable." >&2
+        exit 1
+    fi
+    rm -f /sock/0
+    # Jupyter reads these from the environment; unset them so only the Unix
+    # socket is used and authentication is disabled.
+    unset JUPYTER_TOKEN JUPYTER_TOKEN_FILE JUPYTER_PORT
+    args+=(
+        --ServerApp.sock=/sock/0
+        --ServerApp.sock_mode=0600
+        --IdentityProvider.token=
+        --PasswordIdentityProvider.hashed_password=
+    )
+else
+    args+=(--ServerApp.port="${JUPYTER_PORT:-8888}")
+    if [ -n "${JUPYTER_TOKEN:-}" ]; then
+        args+=(--IdentityProvider.token="${JUPYTER_TOKEN}")
+    fi
 fi
 exec /usr/local/bin/start.sh /usr/local/bin/start-notebook.py "${args[@]}" "$@"

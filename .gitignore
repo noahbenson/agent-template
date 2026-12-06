@@ -16,6 +16,10 @@ jupyter/claude-launcher-extension/claude_launcher/
 /share/*
 !/share/README.md
 
+# JupyterLab Unix socket; only the README is tracked.
+/sock/*
+!/sock/README.md
+
 # Claude session caches (transcripts under sessions/claude/projects/ are
 # intentionally not ignored; the user decides what to commit).
 sessions/claude/skills/

@@ -8,7 +8,7 @@ You manage only files under `/work`. `/sessions` is harness- and user-managed:
 do not edit, delete, or commit anything there, and do not try to manage the
 outer repository. `/share` is a host/container shared directory; its contents
 are ignored by git. Use it only for files the user explicitly shares, and do
-not commit it.
+not commit it. `/sock` is harness-managed; do not edit or remove its contents.
 
 ## AI assistance notices
 
