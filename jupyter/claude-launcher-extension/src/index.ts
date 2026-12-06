@@ -3,16 +3,30 @@ import {
   JupyterFrontEndPlugin
 } from '@jupyterlab/application';
 import type { MainAreaWidget } from '@jupyterlab/apputils';
-import { PageConfig } from '@jupyterlab/coreutils';
+import { PageConfig, URLExt } from '@jupyterlab/coreutils';
 import { ILauncher } from '@jupyterlab/launcher';
 import type { ITerminal } from '@jupyterlab/terminal';
 import { ITranslator } from '@jupyterlab/translation';
-import { terminalIcon } from '@jupyterlab/ui-components';
+import { LabIcon, terminalIcon } from '@jupyterlab/ui-components';
 
 const COMMAND_ID = 'claude-launcher:terminal';
+const TAB_COMMAND_ID = 'claude-launcher:tab';
+const WINDOW_COMMAND_ID = 'claude-launcher:window';
 const PYTHON = 'Python';
 const AGENT = 'Agent';
 const OTHER = 'Other';
+
+// Original CC0-1.0 terminal/spark icon; no vendor artwork is used.
+const CLAUDE_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="12" fill="#1f2937"/>
+  <path d="M14 18l14 14-14 14" fill="none" stroke="#f9fafb" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="34" y="39" width="18" height="6" rx="3" fill="#f9fafb"/>
+  <path d="M50 12l2.2 5.8L58 20l-5.8 2.2L50 28l-2.2-5.8L42 20l5.8-2.2z" fill="#f59e0b"/>
+</svg>`;
+const claudeIcon = new LabIcon({
+  name: 'claude-launcher:icon',
+  svgstr: CLAUDE_ICON_SVG
+});
 
 const plugin: JupyterFrontEndPlugin<void> = {
   id: 'claude-launcher:plugin',
@@ -127,6 +141,36 @@ const plugin: JupyterFrontEndPlugin<void> = {
         }
       }
     });
+
+    const openServer = async (
+      name: string,
+      title: string,
+      newBrowserTab: boolean
+    ): Promise<void> => {
+      await app.commands.execute('server-proxy:open', {
+        url: URLExt.join(PageConfig.getBaseUrl(), `${name}/`),
+        title,
+        newBrowserTab,
+        id: `server-proxy:${name}`
+      });
+    };
+
+    app.commands.addCommand(TAB_COMMAND_ID, {
+      label: 'Claude Code (JupyterLab Tab)',
+      caption: 'Open Claude Code in a JupyterLab tab',
+      icon: claudeIcon,
+      execute: () =>
+        openServer('claude', 'Claude Code (JupyterLab Tab)', false)
+    });
+    app.commands.addCommand(WINDOW_COMMAND_ID, {
+      label: 'Claude Code (New Window)',
+      caption: 'Open Claude Code in a new browser window',
+      icon: claudeIcon,
+      execute: () =>
+        openServer('claude-window', 'Claude Code (New Window)', true)
+    });
+    launcher.add({ command: TAB_COMMAND_ID, category: AGENT, rank: 1 });
+    launcher.add({ command: WINDOW_COMMAND_ID, category: AGENT, rank: 2 });
 
     // Collapse the right sidebar after the application restores.
     const collapseRight = (): void => {

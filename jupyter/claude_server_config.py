@@ -19,7 +19,7 @@ _servers = {
             "claude",
         ],
         "launcher_entry": {
-            "enabled": True,
+            "enabled": _ui == "notebook",
             "title": (
                 "Claude Code (JupyterLab Tab)"
                 if _ui == "lab"
@@ -43,7 +43,7 @@ if _ui == "lab":
             "claude-window",
         ],
         "launcher_entry": {
-            "enabled": True,
+            "enabled": False,
             "title": "Claude Code (New Window)",
             "category": "Agent",
             "icon_path": "/usr/local/share/agent/claude-icon.svg",
