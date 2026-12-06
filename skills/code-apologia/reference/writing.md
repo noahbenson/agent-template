@@ -110,6 +110,9 @@ the apologia.
   stored outputs, and no secrets, destructive operations, network dependencies,
   or long-running jobs.
 - Explain what each demo composes, the expected result, and how to interpret it.
+- Save figures under `90-demos/figures/`, embed them with Markdown images that
+  have meaningful alt text and visible captions, and use high-contrast,
+  colorblind-safe palettes without color-only encoding.
 
 ## Provenance and citations
 
@@ -121,6 +124,19 @@ the apologia.
   claim as unsupported rather than fabricating a DOI.
 - Consolidate references in `99-references.ipynb` and keep inline citations
   consistent.
+
+## Accessibility and HTML export
+
+- Apply the `notebook-a11y` skill to every narrative notebook.
+- One H1, no skipped heading levels, and real heading markup.
+- Every figure has meaningful alt text and a visible caption; alt text states
+  the finding, not the pixels.
+- Never encode meaning only with color; use labels, line styles, markers, or
+  annotation and colorblind-safe palettes.
+- Use high contrast and avoid red-yellow-green/rainbow comparisons.
+- Export evaluated notebooks to `html/` and run the static checks plus the
+  manual review before reporting completion.
+- Record the HTML path, checker result, and known limitations in `00-index`.
 
 ## No development narration
 
@@ -142,6 +158,8 @@ history belongs in the commit log.
   disclosure.
 - Leaving demos or imports that only work in an unstated environment.
 - Presenting generated/vendored/data/secret files as first-party code.
+- Missing alt text, captions, heading order, or colorblind/contrast review.
+- Exporting HTML that still contains image outputs without alt text.
 
 ## Manual review checklist
 
@@ -152,5 +170,7 @@ history belongs in the commit log.
 - [ ] Assumptions, units, limitations, and data provenance are explicit.
 - [ ] The narrative is readable and free of development history.
 - [ ] Demos run in `base` and their outputs are understandable.
+- [ ] Every figure has meaningful alt text and a caption; color is not the only
+      encoding; the HTML export and accessibility checks pass.
 - [ ] Exclusions are documented and no secret is quoted.
 - [ ] The checker reports zero uncovered lines and zero quote errors.

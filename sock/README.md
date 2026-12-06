@@ -1,7 +1,7 @@
-# `sock/` — JupyterLab Unix socket
+# `sock/` — Jupyter Unix socket
 
 This directory is mounted at `/sock` in the container. When `AGENT_PORT=sock`,
-JupyterLab listens on `sock/0`. No TCP port is published.
+Jupyter listens on `sock/0`. No TCP port is published.
 
 - `sock/0` is created at container startup and is ignored by git; only this
   README is tracked.
@@ -31,3 +31,9 @@ From an interactive SSH session to the machine running the container:
 3. Open `http://localhost:8888` in a browser.
 
 Change the local port `8888` if it is already in use on the client.
+
+If the `ssh>` prompt shows `^[[200~`/`^[[201~` or similar around the pasted
+line, your terminal is using bracketed paste. Those markers come from the
+terminal, not from the path or `agent-start` output. Disable bracketed paste or
+use the terminal’s “Paste as Plain Text” command. Alternatively, connect with
+`ssh -L 8888:/absolute/path/to/sock/0 user@host` instead of using `~C`.

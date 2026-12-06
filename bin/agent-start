@@ -55,6 +55,26 @@ case "${port}" in
         ;;
 esac
 export AGENT_PORT="${port}"
+
+ui="${AGENT_UI:-$(env_value AGENT_UI)}"
+ui="${ui:-lab}"
+case "${ui}" in
+    lab)
+        ui_path="/lab"
+        ui_label="JupyterLab"
+        claude_hint="click 'Claude Code (JupyterLab Tab)' in the launcher"
+        ;;
+    notebook)
+        ui_path="/tree"
+        ui_label="Jupyter Notebook"
+        claude_hint="click 'Claude Code (New Tab)' in the New menu"
+        ;;
+    *)
+        echo "Error: AGENT_UI must be 'lab' or 'notebook' (got '${ui}')." >&2
+        exit 1
+        ;;
+esac
+export AGENT_UI="${ui}"
 export AGENT_STARTED_BY_WRAPPER=1
 
 token="${JUPYTER_TOKEN:-$(env_value JUPYTER_TOKEN)}"
@@ -84,7 +104,7 @@ AGENT_STARTED_BY_WRAPPER=1 docker compose "${compose_files[@]}" up -d "$@"
 
 if [ "${port}" = "sock" ]; then
     for _ in $(seq 1 30); do
-        code="$(curl --unix-socket "${here}/sock/0" -s -o /dev/null -w '%{http_code}' http://localhost/lab 2>/dev/null || true)"
+        code="$(curl --unix-socket "${here}/sock/0" -s -o /dev/null -w '%{http_code}' http://localhost${ui_path} 2>/dev/null || true)"
         if [ -n "${code}" ] && [ "${code}" != "000" ]; then
             break
         fi
@@ -97,20 +117,23 @@ if [ "${port}" = "sock" ]; then
 
     cat <<EOF
 
-JupyterLab Unix socket:
+${ui_label} Unix socket:
   ${here}/sock/0
 
 To forward it from an existing SSH session:
   1. Press Enter, then type: ~C
   2. At the ssh> prompt, paste:
      -L 8888:${here}/sock/0
+
+     If pasting inserts bracketed-paste markers, disable bracketed paste
+     in your terminal or use Paste as Plain Text.
   3. Open: http://localhost:8888
 
 Change the local port 8888 if it is already in use.
 EOF
 else
     # Give Jupyter a moment to accept connections.
-    url="http://127.0.0.1:${port}/lab"
+    url="http://127.0.0.1:${port}${ui_path}"
     for _ in $(seq 1 30); do
         code="$(curl -s -o /dev/null -w '%{http_code}' "${url}" 2>/dev/null || true)"
         if [ -n "${code}" ] && [ "${code}" != "000" ]; then
@@ -124,10 +147,10 @@ else
     fi
 
     echo
-    echo "JupyterLab:  ${url}"
+    echo "${ui_label}:  ${url}"
 fi
 
 echo
-echo "Claude Code: click 'Claude Code' in the JupyterLab launcher, or run:"
+echo "Claude Code: ${claude_hint}, or run:"
 echo "             bin/agent-claude"
 echo "Sessions:    ${here}/sessions/claude/projects/-work"

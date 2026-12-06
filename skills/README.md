@@ -28,5 +28,11 @@ notebook diary of executing a plan under `/work/diary/`. It includes notebook
 and recording references and reuses the apologia's narrative rules; the
 complete original plan is appended verbatim to `00-index.ipynb`.
 
+The included `notebook-a11y` skill defines WCAG 2.2 AA authoring and auditing
+for apologia/diary notebooks and their exported HTML. It covers alt text,
+caption, heading, color/contrast, and colorblind-safe plotting rules, and
+includes `scripts/export_notebooks_html.py` and
+`scripts/check_notebook_a11y.py`.
+
 Keep `SKILL.md` focused and under 500 lines; put long API details in
 `reference/` files and link to them from `SKILL.md`.

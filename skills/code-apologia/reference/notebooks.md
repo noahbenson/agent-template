@@ -4,6 +4,8 @@
 
 ```text
 /work/apologia/<project>/
+  90-demos/figures/  # saved demo figures
+  html/              # generated accessible HTML mirror
 ```
 
 Use one directory per project. The project code is at `/work/<project>` (or the
@@ -62,6 +64,8 @@ Then include:
 - the concept ledger (concept, first notebook/anchor, treatment);
 - coverage and exclusion notes (generated/vendored/data/docs/notebooks/secrets);
 - instructions for running the demos in `base`;
+- the accessibility/HTML-export section: WCAG 2.2 AA statement, link to
+  `html/00-index.html`, checker result, and known limitations;
 - links to every notebook.
 
 Suggested index tables:
@@ -99,7 +103,8 @@ rest of the apologia.
 
 Each chapter notebook (or chapter introduction) contains:
 
-1. Title and one-paragraph purpose.
+1. One H1 title and one-paragraph purpose. Use unskipped `##`/`###` headings
+   for the rest of the outline; do not use bold text as a heading.
 2. **Prerequisites** — `(see also: ...)` links to earlier concepts/notebooks.
 3. **Concepts introduced** — each with an explanation, Wikipedia link, or DOI.
 4. **Source map** — files covered by this notebook.
@@ -152,6 +157,10 @@ end of the narrative. Each demo:
 - uses deterministic seeds and small synthetic or checked-in-safe data;
 - runs in the **base conda environment**, like the rest of the apologia;
 - stores its outputs;
+- saves narrative figures under `90-demos/figures/` and embeds them with
+  Markdown images that have meaningful alt text and visible captions;
+- uses high-contrast, colorblind-safe palettes and does not encode meaning by
+  color alone;
 - explains what is being demonstrated, the expected result, and how to interpret
   it;
 - avoids secrets, destructive operations, network dependencies, and long-running
@@ -164,6 +173,8 @@ jupyter nbconvert --to notebook --execute --inplace 90-demos/90.01-example.ipynb
 ```
 
 Demos do not replace line coverage; every source line is quoted in the narrative.
+Export evaluated notebooks to `html/` and run the `notebook-a11y` static checks
+before completion.
 
 ## References notebook
 
@@ -186,3 +197,11 @@ primary citation where one exists.
   update the index, all `(see also:)` links, and references.
 - When a source file moves, move its explanation rather than duplicating it.
 - Re-run the coverage checker after every structural or source change.
+- Re-export `html/` and re-run the accessibility checks after notebook, figure,
+  link, or asset changes.
+
+## Accessibility references
+
+See `../../notebook-a11y/SKILL.md`, `../../notebook-a11y/reference/wcag.md`, and
+`../../notebook-a11y/reference/html-export.md` for the authoring, export, and
+manual-review rules.

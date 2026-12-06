@@ -20,6 +20,22 @@ env_value() {
 
 port="${AGENT_PORT:-$(env_value AGENT_PORT)}"
 port="${port:-8888}"
+ui="${AGENT_UI:-$(env_value AGENT_UI)}"
+ui="${ui:-lab}"
+case "${ui}" in
+    lab)
+        ui_path="/lab"
+        ui_label="JupyterLab"
+        ;;
+    notebook)
+        ui_path="/tree"
+        ui_label="Jupyter Notebook"
+        ;;
+    *)
+        echo "Error: AGENT_UI must be 'lab' or 'notebook' (got '${ui}')." >&2
+        exit 1
+        ;;
+esac
 compose_files=(-f docker-compose.yml)
 if [ "${port}" != "sock" ]; then
     compose_files+=(-f docker-compose.tcp.yml)
@@ -34,7 +50,7 @@ docker compose "${compose_files[@]}" ps
 
 echo
 if [ "${port}" = "sock" ]; then
-    echo "JupyterLab Unix socket:"
+    echo "${ui_label} Unix socket:"
     echo "  ${here}/sock/0"
     if [ -S "${here}/sock/0" ]; then
         echo "  (socket present)"
@@ -53,11 +69,11 @@ Change the local port 8888 if it is already in use.
 EOF
 else
     token="${JUPYTER_TOKEN:-$(env_value JUPYTER_TOKEN)}"
-    url="http://127.0.0.1:${port}/lab"
+    url="http://127.0.0.1:${port}${ui_path}"
     if [ -n "${token}" ]; then
         url="${url}?token=${token}"
     fi
-    echo "JupyterLab:  ${url}"
+    echo "${ui_label}:  ${url}"
 fi
 
 echo "Sessions:    ${here}/sessions/claude/projects/-work"

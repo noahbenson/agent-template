@@ -4,6 +4,8 @@
 
 ```text
 /work/diary/<YYYY-MM-DDTHH:MM>_<plan-slug>/
+  artifacts/{README.md,logs,data,plots}/
+  html/             # generated accessible HTML mirror
 ```
 
 - The timestamp is local container time from `date +%Y-%m-%dT%H:%M`.
@@ -153,6 +155,13 @@ Plan-impact values: `none`, `confirms step`, `changes next step`,
 | Check | Command | Result | Evidence |
 |---|---|---|---|
 
+## Accessibility and HTML export
+
+- The exported HTML mirror lives at `html/`; link `html/00-index.html`.
+- Record the `check_notebook_a11y.py` result and the manual-review outcome.
+- Note any complex widgets, raw HTML/JS, media, or math that remain a
+  limitation.
+
 ## Resume here
 
 - **Last completed:** ...
@@ -293,10 +302,16 @@ ax.set_xlabel("Residual [target units]")
 ax.set_ylabel("Count")
 ax.set_title("Baseline residuals")
 fig.savefig(PLOTS / "02.03-residual-histogram.png", dpi=150, bbox_inches="tight")
-plt.show()
+plt.close(fig)
 ```
 
-![Baseline residual histogram](artifacts/plots/02.03-residual-histogram.png)
+![Residuals cluster near zero with a few positive outliers](artifacts/plots/02.03-residual-histogram.png)
+
+**Figure 1.** Residuals from the baseline model. The dashed line marks zero.
+
+Use a high-contrast, colorblind-safe palette and add a second channel such as
+line style or marker shape when color distinguishes groups. The alt text states
+the finding; the visible caption supplies the details.
 
 ## Plan impact
 
@@ -377,6 +392,13 @@ Back-links: [00-index](00-index.ipynb),
 | Check | Command | Result | Evidence |
 |---|---|---|---|
 
+## Accessibility and HTML export
+
+- `html/` mirrors every evaluated notebook; the index links `html/00-index.html`.
+- Static check result: ...
+- Manual review: contrast, colorblind behavior, keyboard order, and any
+  complex rendered content.
+
 ## Deviations from the plan
 
 | Step | Deviation | Reason | Effect |
@@ -437,6 +459,8 @@ artifacts/
   `/share` and record the path.
 - Redact secrets from logs and artifacts before saving.
 - Link artifacts from the index and from the notebook that produced them.
+- `html/` is a generated sibling, not an artifacts directory. It mirrors the
+  notebook tree and copies referenced local assets so links resolve.
 
 ## Notebook mechanics
 
@@ -458,6 +482,20 @@ executable code cells self-contained from a clean kernel and compatible with
 the base environment. Use the absolute `/work/diary/<diary-directory>/...`
 path (or another verified path) for artifacts so cells work both in JupyterLab,
 whose kernel cwd is `/work`, and under `nbconvert`.
+
+Export and audit after the notebooks are evaluated:
+
+```sh
+python3 "$CLAUDE_CONFIG_DIR/skills/notebook-a11y/scripts/export_notebooks_html.py" \
+  --root /work/diary/<diary-directory>
+python3 "$CLAUDE_CONFIG_DIR/skills/notebook-a11y/scripts/check_notebook_a11y.py" \
+  --root /work/diary/<diary-directory> \
+  --html /work/diary/<diary-directory>/html \
+  --strict
+```
+
+The exporter strips inline image outputs; use saved figures with Markdown alt
+text and captions. `html/` is generated, not source.
 
 ## Links, anchors, and updating
 

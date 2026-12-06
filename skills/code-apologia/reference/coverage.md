@@ -2,7 +2,8 @@
 
 The checker verifies text coverage and quote consistency. It does **not**
 execute project code, write files, access the network, or judge whether an
-explanation is true or whether concepts are introduced in the right order.
+explanation is true or whether concepts are introduced in the right order. It
+also does not audit `html/` or accessibility; use `notebook-a11y` for that.
 
 ## Invocation
 

@@ -109,19 +109,21 @@ dependencies on the host.
    sock mode. Always use `bin/agent-start`: plain `docker compose up` cannot
    choose between TCP and socket mode and exits with instructions.
 
-5. Open the printed URL and use JupyterLab. In sock mode, follow the printed
+5. Open the printed URL and use Jupyter. In sock mode, follow the printed
    SSH forwarding instructions first. In the launcher:
-   - **Claude Code (New Window)** opens a browser terminal running the agent.
-   - **Claude Code (JupyterLab Terminal)** opens a terminal inside JupyterLab
-     and runs the agent there.
+   - **Claude Code (JupyterLab Tab)** opens the Claude terminal UI in a
+     JupyterLab tab.
+   - **Claude Code (New Window)** opens the same UI in a new browser tab.
 
-   You can also open any JupyterLab terminal and run `claude`.
+   You can also open any Jupyter terminal and run `claude`. The terminal
+   launcher command remains available in the command palette as a fallback;
+   it uses `exec claude`, so the terminal tab closes when Claude exits.
 
 ## Everyday use
 
 | Command | What it does |
 |---|---|
-| `bin/agent-start` | Build if needed, start the containers, and print the JupyterLab URL or Unix socket forwarding instructions. |
+| `bin/agent-start` | Build if needed, start the containers, and print the Jupyter URL or Unix socket forwarding instructions. |
 | `bin/agent-status` | Show container status and reprint the connection details. |
 | `bin/agent-stop` | Stop and remove the containers. |
 | `bin/agent-claude` | Open Claude Code in a terminal in the container. |
@@ -134,9 +136,12 @@ the container for files shared with the host.
 The launcher groups its entries into three rows:
 
 - **Python** — notebook and console launchers.
-- **Agent** — **Claude Code (New Window)** and **Claude Code (JupyterLab
-  Terminal)**.
+- **Agent** — **Claude Code (JupyterLab Tab)** and **Claude Code (New
+  Window)**.
 - **Other** — the terminal and other tools.
+
+JupyterLab starts with the right sidebar collapsed. Open it from the activity
+bar when needed; the installed accessibility checker is still available there.
 
 Claude Code edits and commits the project under `/work`. The agent is
 instructed not to manage the outer repository or `sessions/`. Commit the outer
@@ -148,10 +153,42 @@ changes.
 Each clone is a separate Compose project, and its containers use project-scoped
 names. Two copies can run at once when they use different `AGENT_PORT` values
 (or sock mode) and have distinct directory names. Set `AGENT_TITLE` in `.env`
-to distinguish their JupyterLab tabs. If two copies have the same directory
+to distinguish their Jupyter tabs. If two copies have the same directory
 basename, set a unique `COMPOSE_PROJECT_NAME` in each `.env`; otherwise Compose
 uses the same project name for both. Use the `bin/agent-*` wrappers or Compose
 service names rather than fixed container names.
+
+### Jupyter Notebook mode
+
+Set `AGENT_UI=notebook` in `.env` to run Jupyter Notebook 7 instead of
+JupyterLab. The tree page opens normally and new notebooks open in new tabs.
+The New menu includes **Claude Code (New Tab)**, which opens the ttyd UI in a
+new browser tab. The in-tab terminal launcher is JupyterLab-only and is not
+shown in Notebook mode.
+
+### High contrast and line numbers
+
+Set `AGENT_JUPYTER_HIGHCONTRAST=1` to start JupyterLab with the
+`JupyterLab Dark High Contrast` theme. Code and Markdown cells show line
+numbers by default; an explicit user setting of `false` is preserved. When
+`AGENT_JUPYTER_HIGHCONTRAST` is unset, the current theme setting is left alone.
+
+### Notebook accessibility
+
+Apologia and diary narratives are exported to a sibling `html/` directory and
+audited with the `notebook-a11y` skill. The skill requires meaningful alt text
+and captions, one H1 and unskipped headings, high-contrast/colorblind-safe
+plots, and no color-only encoding. `AGENT_JUPYTER_HIGHCONTRAST=1` is useful for
+checking the rendered theme.
+
+### Status line
+
+Claude Code shows the current model and estimated session spend in the status
+line below the prompt. The template installs `/usr/local/bin/agent-statusline`
+and adds a `statusLine` entry to the session settings at startup if none is
+configured; an existing custom status line is preserved. The default model label
+follows `CLAUDE_MODEL_NAME`. The spend is Claude Code's local estimate, not a
+Fireworks invoice.
 
 After changing `Dockerfile`, `requirements.txt`, or a build override, rebuild
 with `bin/agent-start --build`.
@@ -164,14 +201,17 @@ variable.
 | Variable | Default | Purpose |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | — | Fireworks key. Read only by `keyproxy`; never passed to the agent. |
-| `JUPYTER_TOKEN` | — | JupyterLab login token in TCP mode; ignored in sock mode. |
+| `JUPYTER_TOKEN` | — | Jupyter login token in TCP mode; ignored in sock mode. |
 | `AGENT_TITLE` | `JupyterLab` | Browser tab/application title; set it per project to distinguish Docker instances. |
+| `AGENT_UI` | `lab` | Jupyter frontend: `lab` or `notebook`. |
+| `AGENT_JUPYTER_HIGHCONTRAST` | `0` | Use the JupyterLab Dark High Contrast theme when set to `1`. |
 | `COMPOSE_PROJECT_NAME` | directory basename | Compose project name; set a unique value when two copies have the same directory basename. |
 | `CLAUDE_MODEL` | `accounts/fireworks/models/deepseek-v4p1-flash-1017` | Model name sent to Fireworks. |
 | `CLAUDE_MODEL_NAME` | `DeepSeek V4.1 Flash` | Human-readable model label. |
 | `CLAUDE_CODE_MAX_CONTEXT_TOKENS` | `200000` | Context window advertised to Claude Code. |
+| `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN` | `0` | Set to `1` for the classic Claude terminal renderer with native scrollback; `0` uses fullscreen rendering with a fixed prompt. |
 | `ANTHROPIC_UPSTREAM` | `https://api.fireworks.ai/inference` | Anthropic-compatible endpoint used by `keyproxy`. |
-| `AGENT_PORT` | `8888` | Host port for JupyterLab, or `sock` for a Unix socket at `sock/0` (no TCP, auth disabled). The container Jupyter port is always 8888. |
+| `AGENT_PORT` | `8888` | Host port for Jupyter, or `sock` for a Unix socket at `sock/0` (no TCP, auth disabled). The container Jupyter port is always 8888. |
 | `KEYPROXY_PORT` | `4141` | Internal keyproxy port on the Compose network; not published to the host. |
 | `GIT_AUTHOR_NAME` / `GIT_AUTHOR_EMAIL` | `Agent` / `agent@localhost` | Author identity for commits made in the container. |
 | `GIT_COMMITTER_NAME` / `GIT_COMMITTER_EMAIL` | blank | Committer identity; blank falls back to the author values. |
@@ -193,7 +233,7 @@ exposed to the host.
 
 ## Unix socket mode
 
-Set `AGENT_PORT=sock` in `.env` to make JupyterLab reachable through a Unix
+Set `AGENT_PORT=sock` in `.env` to make Jupyter reachable through a Unix
 socket. This is useful on a server where the socket is forwarded to the
 connecting user.
 
@@ -218,6 +258,10 @@ To forward it from an existing SSH session:
 
 Change the local port 8888 if it is already in use.
 ```
+
+Some terminals use bracketed paste. If the `ssh>` prompt shows escape markers
+around the pasted `-L` line, see the troubleshooting entry below; the markers
+come from the terminal, not from the printed path.
 
 In sock mode:
 
@@ -332,6 +376,9 @@ data. Do not commit secrets. See [`sessions/README.md`](sessions/README.md).
   apologia's narrative rules, records commands, outputs, conclusions, and plan
   consequences, appends the complete original plan to the index, and requires
   executable plot code to run in the base environment.
+- The included `notebook-a11y` skill defines WCAG 2.2 AA authoring, alt text,
+  colorblind-safe plotting, heading checks, and the `html/` export/audit
+  workflow for apologia and diary narratives.
 - `requirements.txt` pins `immlib` and `pcollections` to public 1.x revisions.
   PyPI's default releases use the 0.x API, so the pins are intentional; change
   them if you use a different branch.
@@ -420,6 +467,13 @@ Then rebuild with `bin/agent-start --build` or
   intentional: plain Compose cannot choose TCP vs socket mode from
   `AGENT_PORT`. Use `bin/agent-start`. `docker compose ps`, `logs`, and
   `down` still work directly.
+- **Pasting the socket `-L` line into the `ssh>` prompt inserts
+  `^[[200~`/`^[[201~` or similar.** These are bracketed-paste markers added by
+  the terminal on paste; they are not part of the path or `agent-start` output.
+  Disable bracketed paste in the terminal profile or use its “Paste as Plain
+  Text” command. Alternatively, connect with
+  `ssh -L 8888:/absolute/path/to/sock/0 user@host` instead of using `~C`; the
+  absolute path is on the SSH server.
 - **Sock mode: `sock/0` is missing or unusable.** Check
   `docker compose logs agent` and `ls -l sock/0`. The container user must be
   able to create the socket in `sock/`, and your forwarding process must be
@@ -431,12 +485,12 @@ Then rebuild with `bin/agent-start --build` or
   is fixed.
 - **Claude Code returns 401 or 403.** Check the Fireworks key in `.env` and
   whether the model name is valid for your account.
-- **A Claude launcher button shows an error.** Check `docker compose logs agent`.
-  The new-window button serves the terminal at the `/claude/` path under the
-  Jupyter base URL, and ttyd's `--base-path` must match it. If you change the
-  server name in `jupyter/claude_server_config.py`, update
-  `jupyter/claude-terminal.sh` too. For the JupyterLab-terminal button, check
-  the browser console and the agent log for the custom launcher extension.
+- **A Claude launcher shows an error.** Check `docker compose logs agent`.
+  JupyterLab Tab serves `/claude/`; New Window serves `/claude-window/`.
+  ttyd's `--base-path` must match the server name. If you change a name in
+  `jupyter/claude_server_config.py`, update `jupyter/claude-terminal.sh` too.
+  If the embedded tab is blocked by the browser, use the New Window entry or
+  the terminal fallback in the command palette.
 - **Permission errors on bind mounts (Linux).** The container runs as
   `jovyan` (uid 1000). Make `work/`, `sessions/`, and the submodule gitdir
   writable by uid 1000, or run the container with a matching user.

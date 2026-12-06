@@ -1,4 +1,12 @@
 {
   "cleanupPeriodDays": 3650,
-  "theme": "dark"
+  "theme": "dark",
+  "statusLine": {
+    "type": "command",
+    "command": "/usr/local/bin/agent-statusline",
+    "padding": 0
+  },
+  "tui": "fullscreen",
+  "autoScrollEnabled": true,
+  "wheelScrollAccelerationEnabled": true
 }

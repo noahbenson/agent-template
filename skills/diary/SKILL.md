@@ -32,6 +32,11 @@ commit message.
   results whenever a plot is relevant.
 - Every executable code cell must run in the base conda environment, which the
   user uses to view the notebooks.
+- Make the notebooks and exported HTML accessible under WCAG 2.2 AA: one H1,
+  unskipped headings, meaningful alt text and captions, no color-only encoding,
+  and static figures with high-contrast, colorblind-safe palettes.
+- Export all evaluated notebooks to `<diary>/html/` and pass the
+  `notebook-a11y` checks before reporting completion.
 - The complete original plan must appear verbatim in Markdown cells at the end
   of `00-index.ipynb`.
 - Never record secrets, credentials, private keys, tokens, or personal data.
@@ -60,6 +65,8 @@ Create:
 
 ```text
 /work/diary/<YYYY-MM-DDTHH:MM>_<plan-slug>/
+  artifacts/{logs,data,plots}/
+  html/             # generated accessible HTML mirror
 ```
 
 - Use local container time from `date +%Y-%m-%dT%H:%M`, for example
@@ -100,16 +107,19 @@ user.
 5. **Update the index after each step.** Update status, notebook map, concept
    ledger, deviations, artifacts, and the resume block.
 6. **Save evidence.** Save full redacted logs, small plotting data, and figures
-   under `artifacts/`. Add safe plotting cells where they help.
+   under `artifacts/`; embed figures with Markdown alt text and captions.
 7. **Write the summary.** Compare results with the acceptance criteria, list
    delivered changes, verification, deviations, remaining work, and risks.
 8. **Consolidate references.** Put numbered DOI/documentation/Wikipedia entries
    in `99-references.ipynb`.
-9. **Review and verify.** Read the diary in numeric order, check concept order
-   and links, execute notebooks with code cells in base, and run the manual
-   checklist.
-10. **Report.** Give the user the diary path, status, verification result,
-    artifacts, deviations, and open risks.
+9. **Export and audit accessibility.** Use `notebook-a11y` to write `html/`,
+   run the static checks, complete the manual review, and record the result in
+   the index and summary.
+10. **Review and verify.** Read the diary in numeric order, check concept order
+    and links, execute notebooks with code cells in base, and run the manual
+    checklist.
+11. **Report.** Give the user the diary path, status, verification result,
+    accessibility result, artifacts, deviations, and open risks.
 
 ## Notebook hierarchy
 
@@ -270,6 +280,11 @@ rules are repeated here so the diary stands on its own.
 - Label axes and units, use deterministic seeds, save figures under
   `artifacts/plots/`, keep understandable outputs, and explain how to interpret
   the plot.
+- Embed each narrative figure with Markdown alt text and a visible caption. Do
+  not rely on inline code output for the exported HTML; the export strips image
+  outputs.
+- Use high-contrast, colorblind-safe palettes and do not encode meaning by
+  color alone.
 - Verify with:
 
   ```sh
@@ -278,6 +293,9 @@ rules are repeated here so the diary stands on its own.
   ```
 
   Inspect the stored outputs and confirm the saved figures exist.
+- Export evaluated notebooks to `html/` with `export_notebooks_html.py`, run
+  `check_notebook_a11y.py` on the notebooks and HTML, and complete the manual
+  review. `html/` is generated and separate from `artifacts/`.
 
 ## Resuming or updating a diary
 
@@ -309,6 +327,11 @@ rules are repeated here so the diary stands on its own.
       citations are valid.
 - [ ] Plot code is present where relevant, runs in base, and has labelled axes
       and stored output.
+- [ ] Every narrative figure has meaningful alt text and a visible caption; no
+      meaning is carried only by color; the manual accessibility review is
+      recorded.
+- [ ] Every evaluated notebook is exported to `html/`, and the static
+      accessibility checks pass.
 - [ ] Historical commands are Markdown-only; no executable cell replays a
       destructive command.
 - [ ] No secret, credential, token, private key, or personal data appears in a
@@ -329,3 +352,5 @@ rules are repeated here so the diary stands on its own.
 - [writing.md](../code-apologia/reference/writing.md) — full narrative,
   concept-ledger, evidence, and citation rules; ignore its “No development
   narration” section for diaries.
+- [../notebook-a11y/SKILL.md](../notebook-a11y/SKILL.md) — WCAG 2.2 AA
+  authoring, HTML export, and audit rules.

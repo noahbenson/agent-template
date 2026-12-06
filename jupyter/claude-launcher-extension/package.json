@@ -19,6 +19,7 @@
   "dependencies": {
     "@jupyterlab/application": "^4.6.6",
     "@jupyterlab/apputils": "^4.6.6",
+    "@jupyterlab/coreutils": "^6.6.6",
     "@jupyterlab/launcher": "^4.6.6",
     "@jupyterlab/terminal": "^4.6.6",
     "@jupyterlab/translation": "^4.6.6",

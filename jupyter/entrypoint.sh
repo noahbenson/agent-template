@@ -4,6 +4,15 @@
 # JupyterLab with /work as the root directory.
 set -euo pipefail
 
+case "${AGENT_UI:-lab}" in
+    lab|notebook) ;;
+    *)
+        echo "ERROR: AGENT_UI must be 'lab' or 'notebook'." >&2
+        exit 1
+        ;;
+esac
+export AGENT_UI="${AGENT_UI:-lab}"
+
 if [ "${AGENT_STARTED_BY_WRAPPER:-}" != "1" ]; then
     echo "ERROR: Start this project with bin/agent-start." >&2
     echo "Plain docker compose cannot choose TCP vs Unix-socket mode from AGENT_PORT." >&2
@@ -27,6 +36,96 @@ fi
 if [ ! -f "${CFG}/.claude.json" ]; then
     cp /usr/local/share/agent/claude-config.json "${CFG}/.claude.json"
 fi
+
+# Add template defaults to an existing settings file without replacing values
+# the user configured.
+python3 - "${CFG}/settings.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+try:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("settings root is not an object")
+    changed = False
+    if "statusLine" not in data:
+        data["statusLine"] = {
+            "type": "command",
+            "command": "/usr/local/bin/agent-statusline",
+            "padding": 0,
+        }
+        changed = True
+    for key, value in {
+        "tui": "fullscreen",
+        "autoScrollEnabled": True,
+        "wheelScrollAccelerationEnabled": True,
+    }.items():
+        if key not in data:
+            data[key] = value
+            changed = True
+    if changed:
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+    print(
+        f"Warning: could not update the template settings in {path}: {exc}",
+        file=sys.stderr,
+    )
+PY
+
+# JupyterLab user settings: line numbers by default and, when requested, the
+# high-contrast theme. These are per-plugin settings, separate from Claude Code
+# settings.
+python3 - "${HOME}/.jupyter/lab/user-settings" "${AGENT_JUPYTER_HIGHCONTRAST:-0}" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+settings_root = Path(sys.argv[1])
+high_contrast = sys.argv[2].strip().lower() in {"1", "true", "yes", "on"}
+
+
+def load(path: Path) -> dict:
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+
+tracker = (
+    settings_root
+    / "@jupyterlab"
+    / "notebook-extension"
+    / "tracker.jupyterlab-settings"
+)
+data = load(tracker)
+changed = False
+for key in ("codeCellConfig", "markdownCellConfig"):
+    config = data.setdefault(key, {})
+    if isinstance(config, dict) and "lineNumbers" not in config:
+        config["lineNumbers"] = True
+        changed = True
+if changed:
+    write(tracker, data)
+
+if high_contrast:
+    themes = (
+        settings_root
+        / "@jupyterlab"
+        / "apputils-extension"
+        / "themes.jupyterlab-settings"
+    )
+    theme_data = load(themes)
+    theme_data["theme"] = "JupyterLab Dark High Contrast"
+    write(themes, theme_data)
+PY
 
 # The outer repository's CLAUDE.md and skills are the source of truth. They are
 # mounted read-only at /agent; copy them into the config directory each start.

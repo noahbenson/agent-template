@@ -5,14 +5,22 @@ set -euo pipefail
 
 port="${1:?missing port}"
 base="${2:-/}"
+name="${3:-claude}"
 
 case "${base}" in
     */) ;;
     *) base="${base}/" ;;
 esac
 
+case "${name}" in
+    ""|*[!a-z0-9-]*)
+        echo "invalid server name: ${name}" >&2
+        exit 2
+        ;;
+esac
+
 exec ttyd \
     --port "${port}" \
     --writable \
-    --base-path "${base}claude/" \
+    --base-path "${base}${name}/" \
     /usr/local/bin/claude

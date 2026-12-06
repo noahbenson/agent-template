@@ -90,6 +90,16 @@ narration in these notices; they are review-status metadata, not a change log.
   source comments and docstrings remain free of progress narration; development
   history belongs in diaries and commit messages.
 
+## Accessibility
+
+- When writing or updating apologia or diary notebooks, invoke the
+  `notebook-a11y` skill. Export every evaluated notebook to the narrative's
+  `html/` directory and run the skill's static checks plus the manual review
+  before reporting completion.
+- Use one H1 and unskipped heading levels, meaningful alt text and visible
+  figure captions, and never encode meaning by color alone. Prefer high-contrast,
+  colorblind-safe palettes and static figures over interactive output.
+
 ## Abstractions
 
 - Do not create abstractions speculatively. Introduce one when the same code

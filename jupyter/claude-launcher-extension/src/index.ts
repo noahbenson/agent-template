@@ -3,6 +3,7 @@ import {
   JupyterFrontEndPlugin
 } from '@jupyterlab/application';
 import type { MainAreaWidget } from '@jupyterlab/apputils';
+import { PageConfig } from '@jupyterlab/coreutils';
 import { ILauncher } from '@jupyterlab/launcher';
 import type { ITerminal } from '@jupyterlab/terminal';
 import { ITranslator } from '@jupyterlab/translation';
@@ -15,7 +16,7 @@ const OTHER = 'Other';
 
 const plugin: JupyterFrontEndPlugin<void> = {
   id: 'claude-launcher:plugin',
-  description: 'Adds a JupyterLab-terminal Claude launcher and rows.',
+  description: 'Groups launcher entries and configures Claude terminal behavior.',
   autoStart: true,
   requires: [ILauncher, ITranslator],
   activate: (
@@ -23,6 +24,12 @@ const plugin: JupyterFrontEndPlugin<void> = {
     launcher: ILauncher,
     translator: ITranslator
   ) => {
+    // Notebook 7 uses the server-proxy New-menu entry instead of the
+    // JupyterLab launcher and terminal extension.
+    if (PageConfig.getOption('notebookPage')) {
+      return;
+    }
+
     const trans = translator.load('jupyterlab');
     const notebookCategory = trans.__('Notebook');
     const consoleCategory = trans.__('Console');
@@ -90,7 +97,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
     }
 
     app.commands.addCommand(COMMAND_ID, {
-      label: 'Claude Code (JupyterLab Terminal)',
+      label: 'Claude Code (Terminal Fallback)',
       caption: 'Open a JupyterLab terminal and run Claude Code',
       icon: terminalIcon,
       execute: async () => {
@@ -103,7 +110,7 @@ const plugin: JupyterFrontEndPlugin<void> = {
           }
           const session = widget.content.session as any;
           const run = () =>
-            session.send({ type: 'stdin', content: ['claude\r'] });
+            session.send({ type: 'stdin', content: ['exec claude\r'] });
           if (session.connectionStatus === 'connected') {
             run();
           } else {
@@ -121,10 +128,16 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
-    launcher.add({
-      command: COMMAND_ID,
-      category: AGENT,
-      rank: 1
+    // Collapse the right sidebar after the application restores.
+    const collapseRight = (): void => {
+      const shell = app.shell as any;
+      if (typeof shell.collapseRight === 'function') {
+        shell.collapseRight();
+      }
+    };
+    void app.restored.then(() => {
+      setTimeout(collapseRight, 250);
+      setTimeout(collapseRight, 1500);
     });
   }
 };

@@ -45,22 +45,24 @@ RUN rm -f /etc/sudoers.d/jovyan \
 COPY CLAUDE.md /agent/CLAUDE.md
 COPY skills /agent/skills
 
-# Jupyter runtime configuration and the launcher entry. The `ServerProxy`
-# section is appended to the main Jupyter server config because sections in
-# jupyter_server_config.d are not applied to the proxy's Configurable before
-# the extension is instantiated.
+# Jupyter runtime configuration, the Claude Code status line, and the launcher
+# entry. The `ServerProxy` section is appended to the main Jupyter server config
+# because sections in jupyter_server_config.d are not applied to the proxy's
+# Configurable before the extension is instantiated.
 COPY jupyter/entrypoint.sh /usr/local/bin/agent-entrypoint.sh
 COPY jupyter/claude-terminal.sh /usr/local/bin/claude-terminal.sh
+COPY jupyter/statusline.py /usr/local/bin/agent-statusline
 COPY jupyter/claude_server_config.py /tmp/claude_server_config.py
 RUN printf '\n' >> /etc/jupyter/jupyter_server_config.py \
  && cat /tmp/claude_server_config.py >> /etc/jupyter/jupyter_server_config.py \
  && rm -f /tmp/claude_server_config.py
 COPY jupyter/settings.json /usr/local/share/agent/settings.json
 COPY jupyter/claude-config.json /usr/local/share/agent/claude-config.json
-RUN chmod 755 /usr/local/bin/agent-entrypoint.sh /usr/local/bin/claude-terminal.sh
+RUN chmod 755 /usr/local/bin/agent-entrypoint.sh /usr/local/bin/claude-terminal.sh /usr/local/bin/agent-statusline
 
-# Build the small JupyterLab extension that adds the in-lab Claude terminal
-# launcher and groups launcher entries into Python / Agent / Other rows.
+# Build the small JupyterLab extension that groups launcher entries into
+# Python / Agent / Other rows, keeps the terminal fallback, and collapses the
+# right sidebar after startup.
 COPY jupyter/claude-launcher-extension /tmp/claude-launcher-extension
 RUN cd /tmp/claude-launcher-extension \
  && npm install --no-audit --no-fund \
@@ -86,7 +88,7 @@ RUN chmod 644 "${HOME}/.emacs" \
 USER ${NB_USER}
 COPY --chown="${NB_USER}:${NB_GROUP}" requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt \
- && pip install --no-cache-dir jupyter-server-proxy \
+ && pip install --no-cache-dir "jupyter-server-proxy>=4.1,<5" \
  && rm -f /tmp/requirements.txt
 
 # Suppress the Jupyter news dialog.

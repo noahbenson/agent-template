@@ -34,7 +34,7 @@ conclusion depends on it; do not dump whole files or every file read.
 | Shell command | Working directory, exact command, exit status, salient output, files/state changed, conclusion, plan impact, full-log path |
 | File edit | Path, intent, changed definitions or sections, key diff hunks, verification (test/lint/import/visual), conclusion, plan impact |
 | Test run | Exact command, pass/fail counts, failures with messages, interpretation, plan impact |
-| Plot | Input artifact, code cell, axes labels and units, seed, saved path, interpretation |
+| Plot | Input artifact, code cell, axes labels and units, seed, saved path, Markdown alt text/caption, palette/contrast note, interpretation |
 | Decision | Options considered, chosen option, reason, alternatives rejected, approver, plan impact |
 | Error | Command, exact error text, diagnosis, fix, state effects, plan impact |
 | External/network | Request or URL (redacted), response summary, data provenance, rate limits, failure handling |

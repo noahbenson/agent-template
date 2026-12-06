@@ -27,6 +27,11 @@ process.
   notebook discloses that the apologia is an AI-written defense for human review.
 - The human evaluates the notebooks in the **base conda environment**. Every
   import and executable demo must work there before you report completion.
+- Make every notebook and its exported HTML accessible under WCAG 2.2 AA:
+  one H1, no skipped headings, meaningful alt text and captions, no color-only
+  encoding, and static figures with high-contrast, colorblind-safe palettes.
+- Export all evaluated notebooks to `/work/apologia/<project>/html/` and pass
+  the `notebook-a11y` checks before reporting completion.
 
 ## Output location and ownership
 
@@ -34,6 +39,8 @@ Create:
 
 ```text
 /work/apologia/<project>/
+  html/             # generated accessible HTML mirror
+  90-demos/figures/ # saved demo figures
 ```
 
 The project's code lives at `/work/<project>` (or another repository root under
@@ -56,16 +63,20 @@ before writing.
 4. **Write in reading order.** Quote code and tests as you go; explain intent,
    invariants, edge cases, and correctness. Update the concept ledger and index.
 5. **Add demos.** Write executable end-to-end notebooks under `90-demos/`, run
-   them in `base`, and store their outputs.
+   them in `base`, save figures under `90-demos/figures/`, and embed them with
+   Markdown alt text and captions.
 6. **Add references.** Consolidate citations in `99-references.ipynb`; use DOI
    links where they exist.
 7. **Audit coverage.** Run `scripts/check_apologia.py` and fix uncovered lines,
    stale/mismatched quotes, missing targets, and structural warnings.
-8. **Manual review.** Read the narrative in order and check concept order,
+8. **Export and audit accessibility.** Use `notebook-a11y` to write `html/`,
+   run the static checks, complete the manual review, and record the result in
+   `00-index.ipynb`.
+9. **Manual review.** Read the narrative in order and check concept order,
    readability, test pairing, claims, and limitations. The checker does not
    verify these.
-9. **Report.** Give the user the apologia path, checker summary, demo/`base`
-   status, exclusions, and any suspected code defects.
+10. **Report.** Give the user the apologia path, checker and accessibility
+    summaries, demo/`base` status, exclusions, and any suspected code defects.
 
 ## Notebook hierarchy
 
@@ -183,6 +194,15 @@ the code is correct.
   unstated environment.
 - Run demos with `jupyter nbconvert --to notebook --execute --inplace` (or the
   equivalent JupyterLab run) and check their outputs.
+- Save demo figures under `90-demos/figures/`; embed them with Markdown images
+  that have meaningful alt text and visible captions. Do not rely on code-cell
+  image outputs for the exported HTML.
+- Use high-contrast, colorblind-safe palettes and do not encode meaning by
+  color alone. See the `notebook-a11y` skill.
+- Export evaluated notebooks to `html/` with
+  `export_notebooks_html.py`, run `check_notebook_a11y.py` on the notebooks and
+  HTML, and complete the manual review. `html/` is generated and outside source
+  coverage.
 - Demos do not replace line coverage; all source lines are quoted in the
   narrative.
 
@@ -195,8 +215,10 @@ the code is correct.
 4. Add new concepts at their first use; update the ledger and `(see also:)` links.
 5. Add new notebooks using unused sibling numbers; preserve existing numbers.
 6. Re-run the checker until exit 0; rerun demos if behavior changed.
-7. Update the index revision/verification notes.
-8. Do not modify the project repository unless the user asks; report defects.
+7. Re-export `html/` and rerun the accessibility checks after notebook, plot,
+   link, or asset changes.
+8. Update the index revision, verification, and accessibility notes.
+9. Do not modify the project repository unless the user asks; report defects.
 
 ## Final checklist
 
@@ -207,6 +229,10 @@ the code is correct.
 - [ ] Tests are quoted beside their code and explained.
 - [ ] Every concept is introduced before use; links/citations are valid.
 - [ ] Demos are at the end, executable, output-storing, and work in `base`.
+- [ ] Every evaluated notebook is exported to `html/`, and the static
+      accessibility checks pass.
+- [ ] Every figure has meaningful alt text and a visible caption; no meaning is
+      carried only by color; the manual accessibility review is recorded.
 - [ ] No AI-assistance notice is in the apologia; `00-index` has the disclosure.
 - [ ] No secrets are quoted; exclusions are documented.
 - [ ] The narrative is readable, accurate, and does not narrate development history.
@@ -220,3 +246,5 @@ the code is correct.
 - [writing.md](reference/writing.md) — reader model, concept ledger, citations,
   tests/config, correctness writing, and common failures.
 - [check_apologia.py](scripts/check_apologia.py) — the read-only coverage checker.
+- [../notebook-a11y/SKILL.md](../notebook-a11y/SKILL.md) — WCAG 2.2 AA
+  authoring, HTML export, and audit rules.
