@@ -40,6 +40,16 @@ env_value() {
         | tr -d "\"'\r"
 }
 
+refresh_agent_token() {
+    local output token
+    output="$("${here}/bin/agent-exec" jupyter server list 2>/dev/null || true)"
+    token="$(printf '%s\n' "${output}" | sed -n 's/.*[?&]token=\([^&[:space:]]*\).*/\1/p' | tail -n 1)"
+    if [ -z "${token}" ]; then
+        token="$(printf '%s\n' "${output}" | sed -n 's/.*[Tt]oken[:=][[:space:]]*\([^[:space:]]*\).*/\1/p' | tail -n 1)"
+    fi
+    printf '%s' "${token}"
+}
+
 port="${AGENT_PORT:-$(env_value AGENT_PORT)}"
 port="${port:-8888}"
 case "${port}" in
@@ -153,6 +163,9 @@ else
         sleep 1
     done
 
+    if [ -z "${token}" ]; then
+        token="$(refresh_agent_token)"
+    fi
     if [ -n "${token}" ]; then
         url="${url}?token=${token}"
     fi
