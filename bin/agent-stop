@@ -6,7 +6,7 @@ cd "${here}"
 
 port="${AGENT_PORT:-}"
 if [ -z "${port}" ] && [ -f .env ]; then
-    port="$(grep -E '^[[:space:]]*(export[[:space:]]+)?AGENT_PORT=' .env \
+    port="$( { grep -E '^[[:space:]]*(export[[:space:]]+)?AGENT_PORT=' .env || true; } \
         | tail -n 1 \
         | cut -d= -f2- \
         | tr -d "\"'")"

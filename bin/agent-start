@@ -31,7 +31,9 @@ if [ "$(file_mode .env)" != "600" ]; then
 fi
 
 env_value() {
-    grep -E "^[[:space:]]*(export[[:space:]]+)?$1=" .env \
+    # Optional keys may be absent. Keep a missing key from failing the
+    # assignment under set -e/pipefail.
+    { grep -E "^[[:space:]]*(export[[:space:]]+)?$1=" .env || true; } \
         | tail -n 1 \
         | cut -d= -f2- \
         | tr -d "\"'"
