@@ -1,0 +1,29 @@
+{
+  "name": "High Contrast Black",
+  "base": "dark-ansi",
+  "overrides": {
+    "text": "#ffffff",
+    "inactive": "#e6e6e6",
+    "subtle": "#b3b3b3",
+    "claude": "#00e5ff",
+    "suggestion": "#ffff00",
+    "success": "#00ff66",
+    "error": "#ff5c5c",
+    "warning": "#ffcc00",
+    "permission": "#ffcc00",
+    "promptBorder": "#ffffff",
+    "planMode": "#00e5ff",
+    "autoAccept": "#00ff66",
+    "bashBorder": "#ffffff",
+    "diffAdded": "#003b1f",
+    "diffRemoved": "#4a0000",
+    "diffAddedDimmed": "#002613",
+    "diffRemovedDimmed": "#300000",
+    "userMessageBackground": "#000000",
+    "userMessageBackgroundHover": "#111111",
+    "bashMessageBackgroundColor": "#000000",
+    "memoryBackgroundColor": "#000000",
+    "selectionBg": "#264f78",
+    "composerSidebarBackground": "#000000"
+  }
+}

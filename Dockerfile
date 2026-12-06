@@ -59,7 +59,9 @@ RUN printf '\n' >> /etc/jupyter/jupyter_server_config.py \
 COPY jupyter/settings.json /usr/local/share/agent/settings.json
 COPY jupyter/claude-config.json /usr/local/share/agent/claude-config.json
 COPY jupyter/claude-icon.svg /usr/local/share/agent/claude-icon.svg
-RUN chmod 755 /usr/local/bin/agent-entrypoint.sh /usr/local/bin/claude-terminal.sh /usr/local/bin/agent-statusline
+COPY jupyter/themes/high-contrast-black.json /usr/local/share/agent/themes/high-contrast-black.json
+RUN chmod 755 /usr/local/bin/agent-entrypoint.sh /usr/local/bin/claude-terminal.sh /usr/local/bin/agent-statusline \
+ && chmod 644 /usr/local/share/agent/themes/high-contrast-black.json
 
 # Build the small JupyterLab extension that groups launcher entries into
 # Python / Agent / Other rows, keeps the terminal fallback, and collapses the

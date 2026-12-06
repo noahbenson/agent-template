@@ -27,7 +27,12 @@ export GIT_COMMITTER_NAME="${GIT_COMMITTER_NAME:-$GIT_AUTHOR_NAME}"
 export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-$GIT_AUTHOR_EMAIL}"
 
 CFG="${CLAUDE_CONFIG_DIR:-/sessions/claude}"
-mkdir -p "${CFG}/projects" "${CFG}/skills"
+mkdir -p "${CFG}/projects" "${CFG}/skills" "${CFG}/themes"
+if [ -f /usr/local/share/agent/themes/high-contrast-black.json ] \
+    && [ ! -f "${CFG}/themes/high-contrast-black.json" ]; then
+    cp /usr/local/share/agent/themes/high-contrast-black.json \
+        "${CFG}/themes/high-contrast-black.json"
+fi
 
 # Seed user-scope config only on first use, so an existing handoff is preserved.
 if [ ! -f "${CFG}/settings.json" ]; then
@@ -50,6 +55,9 @@ try:
     if not isinstance(data, dict):
         raise ValueError("settings root is not an object")
     changed = False
+    if data.get("theme") in (None, "dark", "auto"):
+        data["theme"] = "custom:high-contrast-black"
+        changed = True
     if "statusLine" not in data:
         data["statusLine"] = {
             "type": "command",
