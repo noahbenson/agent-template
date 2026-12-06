@@ -58,6 +58,7 @@ RUN printf '\n' >> /etc/jupyter/jupyter_server_config.py \
  && rm -f /tmp/claude_server_config.py
 COPY jupyter/settings.json /usr/local/share/agent/settings.json
 COPY jupyter/claude-config.json /usr/local/share/agent/claude-config.json
+COPY jupyter/claude-icon.svg /usr/local/share/agent/claude-icon.svg
 RUN chmod 755 /usr/local/bin/agent-entrypoint.sh /usr/local/bin/claude-terminal.sh /usr/local/bin/agent-statusline
 
 # Build the small JupyterLab extension that groups launcher entries into

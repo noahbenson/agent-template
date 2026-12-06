@@ -26,6 +26,7 @@ _servers = {
                 else "Claude Code (New Tab)"
             ),
             "category": "Agent",
+            "icon_path": "/usr/local/share/agent/claude-icon.svg",
         },
         "new_browser_tab": _ui != "lab",
         "timeout": 30,
@@ -45,6 +46,7 @@ if _ui == "lab":
             "enabled": True,
             "title": "Claude Code (New Window)",
             "category": "Agent",
+            "icon_path": "/usr/local/share/agent/claude-icon.svg",
         },
         "new_browser_tab": True,
         "timeout": 30,

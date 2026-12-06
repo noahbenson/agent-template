@@ -22,5 +22,7 @@ esac
 exec ttyd \
     --port "${port}" \
     --writable \
+    --once \
+    --client-option disableReconnect=true \
     --base-path "${base}${name}/" \
     /usr/local/bin/claude

@@ -115,6 +115,10 @@ dependencies on the host.
      JupyterLab tab.
    - **Claude Code (New Window)** opens the same UI in a new browser tab.
 
+   Exiting Claude with `/exit` leaves the terminal log in the tab without
+   automatically reconnecting or restarting Claude. Close the tab to end the
+   session. The new-window launcher behaves the same way.
+
    You can also open any Jupyter terminal and run `claude`. The terminal
    launcher command remains available in the command palette as a fallback;
    it uses `exec claude`, so the terminal tab closes when Claude exits.
@@ -142,6 +146,8 @@ The launcher groups its entries into three rows:
 
 JupyterLab starts with the right sidebar collapsed. Open it from the activity
 bar when needed; the installed accessibility checker is still available there.
+The Agent entries use the original CC0 terminal/spark icon in
+`jupyter/claude-icon.svg`.
 
 Claude Code edits and commits the project under `/work`. The agent is
 instructed not to manage the outer repository or `sessions/`. Commit the outer
