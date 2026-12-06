@@ -9,72 +9,19 @@ if [ ! -f .env ]; then
     exit 0
 fi
 
-env_value() {
-    # Optional keys may be absent. Keep a missing key from failing the
-    # assignment under set -e/pipefail.
-    { grep -E "^[[:space:]]*(export[[:space:]]+)?$1[[:space:]]*=" .env || true; } \
-        | tail -n 1 \
-        | cut -d= -f2- \
-        | sed 's/^[[:space:]]*//' \
-        | tr -d "\"'\r"
-}
+# shellcheck source=lib/common.sh
+source "${here}/bin/lib/common.sh"
+common_init
 
-port="${AGENT_PORT:-$(env_value AGENT_PORT)}"
-port="${port:-8888}"
-ui="${AGENT_UI:-$(env_value AGENT_UI)}"
-ui="${ui:-lab}"
-case "${ui}" in
-    lab)
-        ui_path="/lab"
-        ui_label="JupyterLab"
+case "${AGENT_RUNTIME}" in
+    docker)
+        # shellcheck source=lib/runtime-docker.sh
+        source "${here}/bin/lib/runtime-docker.sh"
+        docker_status "$@"
         ;;
-    notebook)
-        ui_path="/tree"
-        ui_label="Jupyter Notebook"
-        ;;
-    *)
-        echo "Error: AGENT_UI must be 'lab' or 'notebook' (got '${ui}')." >&2
-        exit 1
+    apptainer)
+        # shellcheck source=lib/runtime-apptainer.sh
+        source "${here}/bin/lib/runtime-apptainer.sh"
+        apptainer_status "$@"
         ;;
 esac
-compose_files=(-f docker-compose.yml)
-if [ "${port}" != "sock" ]; then
-    compose_files+=(-f docker-compose.tcp.yml)
-fi
-ids="$(docker compose "${compose_files[@]}" ps -q agent)"
-if [ -z "${ids}" ]; then
-    echo "Agent not running."
-    exit 0
-fi
-
-docker compose "${compose_files[@]}" ps
-
-echo
-if [ "${port}" = "sock" ]; then
-    echo "${ui_label} Unix socket:"
-    echo "  ${here}/sock/0"
-    if [ -S "${here}/sock/0" ]; then
-        echo "  (socket present)"
-    else
-        echo "  (socket missing)"
-    fi
-    cat <<EOF
-
-To forward it from an existing SSH session:
-  1. Press Enter, then type: ~C
-  2. At the ssh> prompt, paste:
-     -L 8888:${here}/sock/0
-  3. Open: http://localhost:8888
-
-Change the local port 8888 if it is already in use.
-EOF
-else
-    token="${JUPYTER_TOKEN:-$(env_value JUPYTER_TOKEN)}"
-    url="http://127.0.0.1:${port}${ui_path}"
-    if [ -n "${token}" ]; then
-        url="${url}?token=${token}"
-    fi
-    echo "${ui_label}:  ${url}"
-fi
-
-echo "Sessions:    ${here}/sessions/claude/projects/-work"

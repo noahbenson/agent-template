@@ -4,18 +4,19 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${here}"
 
-port="${AGENT_PORT:-}"
-if [ -z "${port}" ] && [ -f .env ]; then
-    port="$( { grep -E '^[[:space:]]*(export[[:space:]]+)?AGENT_PORT[[:space:]]*=' .env || true; } \
-        | tail -n 1 \
-        | cut -d= -f2- \
-        | tr -d "\"'\r")"
-fi
-port="${port:-8888}"
+# shellcheck source=lib/common.sh
+source "${here}/bin/lib/common.sh"
+common_init
 
-compose_files=(-f docker-compose.yml)
-if [ "${port}" != "sock" ]; then
-    compose_files+=(-f docker-compose.tcp.yml)
-fi
-
-docker compose "${compose_files[@]}" down "$@"
+case "${AGENT_RUNTIME}" in
+    docker)
+        # shellcheck source=lib/runtime-docker.sh
+        source "${here}/bin/lib/runtime-docker.sh"
+        docker_stop "$@"
+        ;;
+    apptainer)
+        # shellcheck source=lib/runtime-apptainer.sh
+        source "${here}/bin/lib/runtime-apptainer.sh"
+        apptainer_stop "$@"
+        ;;
+esac

@@ -4,169 +4,19 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${here}"
 
-if [ ! -f .env ]; then
-    cat >&2 <<'EOF'
-Missing .env.
+# shellcheck source=lib/common.sh
+source "${here}/bin/lib/common.sh"
+common_init
 
-Create it from the example, fill in your Fireworks key and a Jupyter token,
-then make it private:
-
-    cp .env.example .env
-    # edit .env
-    chmod 600 .env
-EOF
-    exit 1
-fi
-
-file_mode() {
-    if stat -f '%Lp' "$1" >/dev/null 2>&1; then
-        stat -f '%Lp' "$1"
-    else
-        stat -c '%a' "$1"
-    fi
-}
-
-if [ "$(file_mode .env)" != "600" ]; then
-    echo "Warning: .env is not mode 600; run: chmod 600 .env" >&2
-fi
-
-env_value() {
-    # Optional keys may be absent. Keep a missing key from failing the
-    # assignment under set -e/pipefail.
-    { grep -E "^[[:space:]]*(export[[:space:]]+)?$1[[:space:]]*=" .env || true; } \
-        | tail -n 1 \
-        | cut -d= -f2- \
-        | sed 's/^[[:space:]]*//' \
-        | tr -d "\"'\r"
-}
-
-port="${AGENT_PORT:-$(env_value AGENT_PORT)}"
-port="${port:-8888}"
-case "${port}" in
-    sock) ;;
-    *[!0-9]*)
-        echo "Error: AGENT_PORT must be a number or 'sock' (got '${port}')." >&2
-        exit 1
+case "${AGENT_RUNTIME}" in
+    docker)
+        # shellcheck source=lib/runtime-docker.sh
+        source "${here}/bin/lib/runtime-docker.sh"
+        docker_start "$@"
         ;;
-    *)
-        if [ "${port}" -lt 1 ] || [ "${port}" -gt 65535 ]; then
-            echo "Error: AGENT_PORT must be between 1 and 65535 (got '${port}')." >&2
-            exit 1
-        fi
+    apptainer)
+        # shellcheck source=lib/runtime-apptainer.sh
+        source "${here}/bin/lib/runtime-apptainer.sh"
+        apptainer_start "$@"
         ;;
 esac
-export AGENT_PORT="${port}"
-
-ui="${AGENT_UI:-$(env_value AGENT_UI)}"
-ui="${ui:-lab}"
-case "${ui}" in
-    lab)
-        ui_path="/lab"
-        ui_label="JupyterLab"
-        claude_hint="click 'Claude Code (JupyterLab Tab)' in the launcher"
-        ;;
-    notebook)
-        ui_path="/tree"
-        ui_label="Jupyter Notebook"
-        claude_hint="click 'Claude Code (New Tab)' in the New menu"
-        ;;
-    *)
-        echo "Error: AGENT_UI must be 'lab' or 'notebook' (got '${ui}')." >&2
-        exit 1
-        ;;
-esac
-export AGENT_UI="${ui}"
-export AGENT_STARTED_BY_WRAPPER=1
-
-token="${JUPYTER_TOKEN:-$(env_value JUPYTER_TOKEN)}"
-
-if [ -z "$(env_value ANTHROPIC_API_KEY)" ]; then
-    echo "Warning: ANTHROPIC_API_KEY is empty in .env." >&2
-fi
-if [ "${port}" != "sock" ] && [ -z "${token}" ]; then
-    echo "Warning: JUPYTER_TOKEN is empty; Jupyter will generate a random token. Read it from: docker compose logs agent" >&2
-fi
-
-# Compose mounts ./.git/modules so submodule gitdirs resolve. `git submodule
-# add` creates it; for a workspace with no submodule yet, create it here so
-# Compose does not create a root-owned directory. The share and sock mounts
-# must also have source directories.
-mkdir -p share sock
-if [ -d .git ]; then
-    mkdir -p .git/modules
-fi
-
-compose_files=(-f docker-compose.yml)
-if [ "${port}" != "sock" ]; then
-    compose_files+=(-f docker-compose.tcp.yml)
-fi
-
-up_args=(-d)
-image_name="$(docker compose "${compose_files[@]}" config --images 2>/dev/null | grep -E -- '-agent$' | head -n 1 || true)"
-container_id="$(docker compose "${compose_files[@]}" ps -q agent 2>/dev/null | head -n 1 || true)"
-if [ -n "${image_name}" ] && [ -n "${container_id}" ]; then
-    image_id="$(docker image inspect -f '{{.Id}}' "${image_name}" 2>/dev/null || true)"
-    container_image_id="$(docker inspect -f '{{.Image}}' "${container_id}" 2>/dev/null || true)"
-    if [ -n "${image_id}" ] && [ -n "${container_image_id}" ] && [ "${image_id}" != "${container_image_id}" ]; then
-        up_args+=(--force-recreate)
-    fi
-fi
-AGENT_STARTED_BY_WRAPPER=1 docker compose "${compose_files[@]}" up "${up_args[@]}" "$@"
-
-if [ "${port}" = "sock" ]; then
-    for _ in $(seq 1 30); do
-        code="$(curl --unix-socket "${here}/sock/0" -s -o /dev/null -w '%{http_code}' http://localhost${ui_path} 2>/dev/null || true)"
-        if [ -n "${code}" ] && [ "${code}" != "000" ]; then
-            break
-        fi
-        sleep 1
-    done
-
-    if [ -z "${code:-}" ] || [ "${code}" = "000" ]; then
-        echo "Warning: could not connect to the Unix socket; check: docker compose logs agent" >&2
-    fi
-
-    cat <<EOF
-
-${ui_label} Unix socket:
-  ${here}/sock/0
-
-To forward it from an existing SSH session:
-  1. Press Enter, then type: ~C
-  2. At the ssh> prompt, paste:
-     -L 8888:${here}/sock/0
-
-     If pasting inserts bracketed-paste markers, disable bracketed paste
-     in your terminal or use Paste as Plain Text.
-  3. Open: http://localhost:8888
-
-Change the local port 8888 if it is already in use.
-EOF
-else
-    # Give Jupyter a moment to accept connections.
-    url="http://127.0.0.1:${port}${ui_path}"
-    for _ in $(seq 1 30); do
-        code="$(curl -s -o /dev/null -w '%{http_code}' "${url}" 2>/dev/null || true)"
-        if [ -n "${code}" ] && [ "${code}" != "000" ]; then
-            break
-        fi
-        sleep 1
-    done
-
-    if [ -n "${token}" ]; then
-        url="${url}?token=${token}"
-    fi
-
-    echo
-    echo "${ui_label}:  ${url}"
-    if [ -n "${token}" ]; then
-        echo "Token:        ${token}"
-    else
-        echo "Token:        generated by Jupyter; read: docker compose logs agent"
-    fi
-fi
-
-echo
-echo "Claude Code: ${claude_hint}, or run:"
-echo "             bin/agent-claude"
-echo "Sessions:    ${here}/sessions/claude/projects/-work"

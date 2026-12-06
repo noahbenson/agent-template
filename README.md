@@ -10,11 +10,28 @@ Claude Code is Anthropic's terminal-based coding agent: it reads files, runs
 commands, edits code, and makes commits when asked. JupyterLab is a browser
 interface for notebooks, files, terminals, and plots.
 
+## Apptainer / SLURM branch
+
+This branch targets Apptainer on SLURM nodes. The default
+`AGENT_RUNTIME=apptainer` uses a SIF, isolated networking, a host-side keyproxy
+on a Unix socket, and Jupyter socket mode. See
+[`apptainer/README.md`](apptainer/README.md) for build, run, forwarding, and
+security details.
+
+The Docker instructions below still apply after setting `AGENT_RUNTIME=docker`
+and `AGENT_PORT=8888`.
+
+**Security warning:** Apptainer is not a security boundary against malicious
+code run as your user. The agent shares your host UID and kernel. This branch
+hides the API key from the agent environment and narrows mounts/network, but it
+cannot provide Docker-equivalent isolation. Do not treat the Apptainer agent as
+safe for untrusted code.
+
 ## Outer repository and workspace
 
 The repository created from this template is the **outer repository**. It holds
-the environment and the record of the work: the Docker configuration, `.env`,
-session history, skills, and agent instructions.
+the environment and the record of the work: the Docker/Apptainer configuration,
+`.env`, session history, skills, and agent instructions.
 
 The project itself lives in one or more git repositories under `work/`. The
 `work/` directory is not itself a git repository; each project repository is a
@@ -46,7 +63,7 @@ outer repository
 - **`share/`** — files shared between the host and the container, such as
   datasets or scratch files. Its contents are ignored by git except for its
   README.
-- **`sock/`** — the JupyterLab Unix socket used when `AGENT_PORT=sock`; only
+- **`sock/`** — the JupyterLab Unix socket used by Docker socket mode; Apptainer uses a node-local runtime socket and prints its path when `AGENT_PORT=sock`. Only
   its README is tracked.
 - **`sessions/`** — Claude Code's transcripts and settings, saved across
   container restarts and available for handoff.
@@ -213,16 +230,22 @@ variable.
 |---|---|---|
 | `ANTHROPIC_API_KEY` | — | Fireworks key. Read only by `keyproxy`; never passed to the agent. |
 | `JUPYTER_TOKEN` | — | Jupyter login token in TCP mode; ignored in sock mode. |
-| `AGENT_TITLE` | `JupyterLab` | Browser tab/application title; set it per project to distinguish Docker instances. |
+| `AGENT_TITLE` | `JupyterLab` | Browser tab/application title; set it per project to distinguish Jupyter instances. |
+| `AGENT_RUNTIME` | `apptainer` | Host backend: `apptainer` or `docker`. |
 | `AGENT_UI` | `lab` | Jupyter frontend: `lab` or `notebook`. |
 | `AGENT_JUPYTER_HIGHCONTRAST` | `0` | Use the JupyterLab Dark High Contrast theme when set to `1`. |
+| `AGENT_APPTAINER_IMAGE` | `apptainer/agent.sif` | SIF built by `apptainer/build.sh`. |
+| `AGENT_APPTAINER_NETWORK` | `isolated` | `isolated` (`--net --network none`) or weaker `host`. |
+| `AGENT_APPTAINER_NV` | `auto` | Pass host NVIDIA drivers with `--nv` (`auto`, `1`, or `0`). |
+| `AGENT_APPTAINER_RUNTIME_DIR` | node-local temp | Socket/keyproxy/PID/log directory; must support Unix sockets. |
+| `AGENT_APPTAINER_INSTANCE` | generated | Apptainer instance name override. |
 | `COMPOSE_PROJECT_NAME` | directory basename | Compose project name; set a unique value when two copies have the same directory basename. |
 | `CLAUDE_MODEL` | `accounts/fireworks/models/deepseek-v4p1-flash-1017` | Model name sent to Fireworks. |
 | `CLAUDE_MODEL_NAME` | `DeepSeek V4.1 Flash` | Human-readable model label. |
 | `CLAUDE_CODE_MAX_CONTEXT_TOKENS` | `200000` | Context window advertised to Claude Code. |
 | `CLAUDE_CODE_DISABLE_ALTERNATE_SCREEN` | `0` | Set to `1` for the classic Claude terminal renderer with native scrollback; `0` uses fullscreen rendering with a fixed prompt. |
 | `ANTHROPIC_UPSTREAM` | `https://api.fireworks.ai/inference` | Anthropic-compatible endpoint used by `keyproxy`. |
-| `AGENT_PORT` | `8888` | Host port for Jupyter, or `sock` for a Unix socket at `sock/0` (no TCP, auth disabled). The container Jupyter port is always 8888. |
+| `AGENT_PORT` | `sock` | `sock` for a Unix socket (required by isolated Apptainer), or a host TCP port for Docker/host-network mode. The container Jupyter port is always 8888. |
 | `KEYPROXY_PORT` | `4141` | Internal keyproxy port on the Compose network; not published to the host. |
 | `GIT_AUTHOR_NAME` / `GIT_AUTHOR_EMAIL` | `Agent` / `agent@localhost` | Author identity for commits made in the container. |
 | `GIT_COMMITTER_NAME` / `GIT_COMMITTER_EMAIL` | blank | Committer identity; blank falls back to the author values. |
@@ -317,6 +340,17 @@ socket mode on the target Linux server. See [`sock/README.md`](sock/README.md).
   protected by `JUPYTER_TOKEN`. In sock mode there is no TCP listener;
   Jupyter authentication is disabled and the `0600` socket plus forwarding
   permissions are the boundary.
+
+### Apptainer security (this branch)
+
+Apptainer runs the agent as the invoking host UID and shares the host kernel;
+it is not a security boundary. The Apptainer backend uses
+`--containall`, `--cleanenv`, `--no-mount home,cwd,hostfs`, explicit binds, an
+isolated network, and a host keyproxy on a 0600 Unix socket. It does not
+provide Docker-equivalent isolation, and a same-UID agent can still interfere
+with the keyproxy or persist host-executed code under `/work`. See
+[`apptainer/README.md`](apptainer/README.md) for the full comparison and
+limitations before relying on it.
 
 ## Git inside `/work`
 
@@ -442,6 +476,7 @@ Then rebuild with `bin/agent-start --build` or
 | `docker-compose.yml` | Defines the agent and keyproxy services. |
 | `bin/` | Start, stop, status, exec, and Claude helpers. |
 | `jupyter/` | Entrypoint, server-proxy config, launcher extension, Emacs, and terminal settings. |
+| `apptainer/` | SIF build definitions, runtime entrypoint, probe, and Apptainer/SLURM documentation. |
 | `proxy/` | The keyproxy service that holds the API key. |
 | `skills/` | Claude Code skills copied into the session directory. |
 | `sessions/` | Persistent transcripts and Claude settings. |

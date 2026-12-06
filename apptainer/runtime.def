@@ -1,0 +1,8 @@
+Bootstrap: localimage
+From: agent-base.sif
+
+%startscript
+    exec /usr/local/bin/agent-apptainer-entrypoint.sh "$@"
+
+%runscript
+    exec /usr/local/bin/agent-apptainer-entrypoint.sh "$@"

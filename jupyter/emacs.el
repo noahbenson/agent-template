@@ -5,7 +5,7 @@
    '(("gnu" . "https://elpa.gnu.org/packages/")
      ("melpa" . "https://melpa.org/packages/")))
 (package-initialize)
-(unless (package-installed-p 'use-package)
+(unless (or (getenv "AGENT_OFFLINE") (package-installed-p 'use-package))
   (package-refresh-contents)
   (package-install 'use-package))
 
@@ -95,7 +95,7 @@
 (add-to-list 'package-archives '("melpa" . "http://melpa.org/packages/") t)
 ;(package-initialize)
 
-(when (not package-archive-contents)
+(when (and (not (getenv "AGENT_OFFLINE")) (not package-archive-contents))
   (package-refresh-contents))
 
 (with-eval-after-load 'info

@@ -17,7 +17,7 @@ RUN conda install -y -n base 'nodejs>=22' \
 # and testing native extensions and Fortran/MPI/NetCDF projects.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ttyd emacs-nox lsof screen iproute2 ripgrep git \
+      ttyd emacs-nox lsof screen iproute2 ripgrep git socat \
       build-essential gfortran cmake pkg-config jq fd-find \
       libopenmpi-dev openmpi-bin libnetcdf-dev libhdf5-dev \
  && if ! command -v fd >/dev/null 2>&1 && command -v fdfind >/dev/null 2>&1; then \
@@ -59,7 +59,15 @@ RUN printf '\n' >> /etc/jupyter/jupyter_server_config.py \
 COPY jupyter/settings.json /usr/local/share/agent/settings.json
 COPY jupyter/claude-config.json /usr/local/share/agent/claude-config.json
 COPY jupyter/claude-icon.svg /usr/local/share/agent/claude-icon.svg
-RUN chmod 755 /usr/local/bin/agent-entrypoint.sh /usr/local/bin/claude-terminal.sh /usr/local/bin/agent-statusline
+COPY jupyter/emacs.el /usr/local/share/agent/emacs.el
+COPY jupyter/terminal.jupyterlab-settings.json /usr/local/share/agent/terminal.jupyterlab-settings.json
+COPY apptainer/entrypoint.sh /usr/local/bin/agent-apptainer-entrypoint.sh
+RUN chmod 755 \
+      /usr/local/bin/agent-entrypoint.sh \
+      /usr/local/bin/agent-apptainer-entrypoint.sh \
+      /usr/local/bin/claude-terminal.sh \
+      /usr/local/bin/agent-statusline \
+ && mkdir -p /sessions /sock /share /home/agent /run/keyproxy /.git/modules
 
 # Build the small JupyterLab extension that groups launcher entries into
 # Python / Agent / Other rows, keeps the terminal fallback, and collapses the

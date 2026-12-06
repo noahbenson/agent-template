@@ -4,4 +4,19 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${here}"
 
-exec docker compose -f docker-compose.yml exec -it agent "$@"
+# shellcheck source=lib/common.sh
+source "${here}/bin/lib/common.sh"
+common_init
+
+case "${AGENT_RUNTIME}" in
+    docker)
+        # shellcheck source=lib/runtime-docker.sh
+        source "${here}/bin/lib/runtime-docker.sh"
+        docker_exec "$@"
+        ;;
+    apptainer)
+        # shellcheck source=lib/runtime-apptainer.sh
+        source "${here}/bin/lib/runtime-apptainer.sh"
+        apptainer_exec "$@"
+        ;;
+esac

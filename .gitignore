@@ -20,6 +20,12 @@ jupyter/claude-launcher-extension/claude_launcher/
 /sock/*
 !/sock/README.md
 
+# Apptainer build artifacts and persistent Apptainer HOME staging.
+*.sif
+apptainer/*.sif
+apptainer/*.tar
+/sessions/home/
+
 # Claude session caches (transcripts under sessions/claude/projects/ are
 # intentionally not ignored; the user decides what to commit).
 sessions/claude/skills/

@@ -1,7 +1,9 @@
 # `sock/` — Jupyter Unix socket
 
-This directory is mounted at `/sock` in the container. When `AGENT_PORT=sock`,
-Jupyter listens on `sock/0`. No TCP port is published.
+This directory is mounted at `/sock` in the Docker container. When
+`AGENT_PORT=sock`, Jupyter listens on `sock/0`. No TCP port is published.
+The Apptainer runtime uses a node-local runtime directory instead and prints
+the absolute socket path; see [`../apptainer/README.md`](../apptainer/README.md).
 
 - `sock/0` is created at container startup and is ignored by git; only this
   README is tracked.

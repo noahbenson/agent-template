@@ -15,7 +15,6 @@ export AGENT_UI="${AGENT_UI:-lab}"
 
 if [ "${AGENT_STARTED_BY_WRAPPER:-}" != "1" ]; then
     echo "ERROR: Start this project with bin/agent-start." >&2
-    echo "Plain docker compose cannot choose TCP vs Unix-socket mode from AGENT_PORT." >&2
     exit 1
 fi
 
@@ -28,6 +27,20 @@ export GIT_COMMITTER_EMAIL="${GIT_COMMITTER_EMAIL:-$GIT_AUTHOR_EMAIL}"
 
 CFG="${CLAUDE_CONFIG_DIR:-/sessions/claude}"
 mkdir -p "${CFG}/projects" "${CFG}/skills"
+
+# Stage image-provided home templates into the writable home. Docker bakes
+# these into /home/jovyan; Apptainer binds a host-owned home instead.
+if [ -f /usr/local/share/agent/emacs.el ] && [ ! -f "${HOME}/.emacs" ]; then
+    cp /usr/local/share/agent/emacs.el "${HOME}/.emacs"
+    chmod 644 "${HOME}/.emacs"
+fi
+mkdir -p "${HOME}/.emacs.d/bak"
+chmod 755 "${HOME}/.emacs.d" "${HOME}/.emacs.d/bak" 2>/dev/null || true
+terminal_settings="${HOME}/.jupyter/lab/user-settings/@jupyterlab/terminal-extension/plugin.jupyterlab-settings"
+if [ -f /usr/local/share/agent/terminal.jupyterlab-settings.json ] && [ ! -f "${terminal_settings}" ]; then
+    mkdir -p "$(dirname "${terminal_settings}")"
+    cp /usr/local/share/agent/terminal.jupyterlab-settings.json "${terminal_settings}"
+fi
 
 # Seed user-scope config only on first use, so an existing handoff is preserved.
 if [ ! -f "${CFG}/settings.json" ]; then
@@ -162,6 +175,9 @@ PY
 # command as the current user. Do not call start-notebook.sh directly: it
 # bypasses start.sh's hooks.
 args=(--ServerApp.root_dir=/work)
+if [ "${AGENT_RUNTIME:-}" = "apptainer" ] && [ "${AGENT_PORT:-}" != "sock" ]; then
+    args+=(--ServerApp.ip=127.0.0.1)
+fi
 if [ "${AGENT_PORT:-}" = "sock" ]; then
     # JupyterLab listens only on the host-mounted Unix socket. Remove a stale
     # socket (only one container may use this directory) and disable token and

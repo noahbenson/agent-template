@@ -14,3 +14,5 @@ jupyter/claude-launcher-extension/claude_launcher
 **/__pycache__
 **/*.pyc
 .DS_Store
+apptainer/*.sif
+apptainer/*.tar

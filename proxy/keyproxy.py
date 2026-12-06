@@ -18,10 +18,11 @@ from __future__ import annotations
 
 import http.client
 import os
+import socket
 import ssl
 import sys
-import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from urllib.parse import urlsplit
 
 ENVFILE = os.environ.get("ENVFILE", "/root/envfile")
@@ -30,6 +31,7 @@ UPSTREAM = os.environ.get(
 )
 BIND = os.environ.get("BIND", "0.0.0.0")
 PORT = int(os.environ.get("PORT", "4141"))
+SOCKET_PATH = os.environ.get("SOCKET_PATH", "").strip()
 UPSTREAM_TIMEOUT = float(os.environ.get("UPSTREAM_TIMEOUT", "1800"))
 MAX_BODY = int(os.environ.get("MAX_BODY", str(64 * 1024 * 1024)))
 
@@ -110,6 +112,10 @@ def parse_upstream(url: str):
 UP = parse_upstream(UPSTREAM)
 UP_BASE_PATH = UP.path.rstrip("/")
 API_KEY = load_key(ENVFILE)
+
+
+class UnixThreadingHTTPServer(ThreadingHTTPServer):
+    address_family = socket.AF_UNIX
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -297,18 +303,33 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> int:
-    server = ThreadingHTTPServer((BIND, PORT), Handler)
+    socket_file: Path | None = None
+    if SOCKET_PATH:
+        socket_file = Path(SOCKET_PATH)
+        socket_file.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            socket_file.unlink()
+        except FileNotFoundError:
+            pass
+        server = UnixThreadingHTTPServer(str(socket_file), Handler)
+        os.chmod(socket_file, 0o600)
+        target = str(socket_file)
+    else:
+        server = ThreadingHTTPServer((BIND, PORT), Handler)
+        target = f"{BIND}:{PORT}"
     server.daemon_threads = True
-    print(
-        f"keyproxy: listening on {BIND}:{PORT}; upstream={UPSTREAM}",
-        flush=True,
-    )
+    print(f"keyproxy: listening on {target}; upstream={UPSTREAM}", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
         server.server_close()
+        if socket_file is not None:
+            try:
+                socket_file.unlink()
+            except FileNotFoundError:
+                pass
     return 0
 
 

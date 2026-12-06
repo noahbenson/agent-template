@@ -21,6 +21,7 @@ esac
 
 exec ttyd \
     --port "${port}" \
+    --interface 127.0.0.1 \
     --writable \
     --once \
     --client-option disableReconnect=true \

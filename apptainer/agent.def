@@ -1,0 +1,74 @@
+Bootstrap: docker
+From: quay.io/jupyter/pytorch-notebook:python-3.13
+
+%files
+    CLAUDE.md /agent/CLAUDE.md
+    skills /agent/skills
+    requirements.txt /tmp/requirements.txt
+    jupyter/entrypoint.sh /usr/local/bin/agent-entrypoint.sh
+    jupyter/claude-terminal.sh /usr/local/bin/claude-terminal.sh
+    jupyter/statusline.py /usr/local/bin/agent-statusline
+    jupyter/claude-wrapper.sh /usr/local/share/agent/claude-wrapper.sh
+    jupyter/claude_server_config.py /tmp/claude_server_config.py
+    jupyter/settings.json /usr/local/share/agent/settings.json
+    jupyter/claude-config.json /usr/local/share/agent/claude-config.json
+    jupyter/claude-icon.svg /usr/local/share/agent/claude-icon.svg
+    jupyter/emacs.el /usr/local/share/agent/emacs.el
+    jupyter/terminal.jupyterlab-settings.json /usr/local/share/agent/terminal.jupyterlab-settings.json
+    jupyter/claude-launcher-extension /tmp/claude-launcher-extension
+    apptainer/entrypoint.sh /usr/local/bin/agent-apptainer-entrypoint.sh
+
+%post
+    set -e
+    export DEBIAN_FRONTEND=noninteractive
+
+    conda install -y -n base 'nodejs>=22'
+    conda clean -afy
+
+    apt-get update
+    apt-get install -y --no-install-recommends \
+        ttyd emacs-nox lsof screen iproute2 ripgrep git socat \
+        build-essential gfortran cmake pkg-config jq fd-find \
+        libopenmpi-dev openmpi-bin libnetcdf-dev libhdf5-dev
+    rm -rf /var/lib/apt/lists/*
+
+    npm install -g --prefix /usr/local "@anthropic-ai/claude-code@latest"
+    mv /usr/local/bin/claude /usr/local/bin/claude-real
+    cp /usr/local/share/agent/claude-wrapper.sh /usr/local/bin/claude
+    chmod 755 /usr/local/bin/claude
+    npm cache clean --force
+
+    printf '\n' >> /etc/jupyter/jupyter_server_config.py
+    cat /tmp/claude_server_config.py >> /etc/jupyter/jupyter_server_config.py
+    rm -f /tmp/claude_server_config.py
+
+    cd /tmp/claude-launcher-extension
+    npm install --no-audit --no-fund
+    npm run build
+    mkdir -p /opt/conda/share/jupyter/labextensions/claude-launcher
+    cp -a claude_launcher/labextension/. /opt/conda/share/jupyter/labextensions/claude-launcher/
+    cd /
+    rm -rf /tmp/claude-launcher-extension
+
+    pip install --no-cache-dir -r /tmp/requirements.txt
+    pip install --no-cache-dir "jupyter-server-proxy>=4.1,<5"
+    rm -f /tmp/requirements.txt
+
+    jupyter labextension disable "@jupyterlab/apputils-extension:announcements" || true
+
+    mkdir -p /sessions /sock /share /home/agent /run/keyproxy /.git/modules
+    chmod 755 \
+        /usr/local/bin/agent-entrypoint.sh \
+        /usr/local/bin/agent-apptainer-entrypoint.sh \
+        /usr/local/bin/claude-terminal.sh \
+        /usr/local/bin/agent-statusline \
+        /usr/local/bin/claude
+
+    rm -f /etc/sudoers.d/jovyan || true
+    chmod u-s /usr/bin/sudo 2>/dev/null || true
+
+%startscript
+    exec /usr/local/bin/agent-apptainer-entrypoint.sh "$@"
+
+%runscript
+    exec /usr/local/bin/agent-apptainer-entrypoint.sh "$@"
