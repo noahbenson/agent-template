@@ -22,7 +22,10 @@ comment syntax:
 
 Use `#`, `//`, `/* ... */`, `%`, or whatever comment marker the language uses.
 For a notebook, put the same two lines in the first Markdown cell. Do not add
-the notice to data files, generated files, lock files, or Markdown.
+the notice to data files, generated files, lock files, or Markdown. Apologia
+notebooks are an exception: they are explicitly AI-written defense documents,
+so they carry the disclosure in `00-index.ipynb` instead of an AI-assistance
+notice.
 
 The human reviewer changes the second line to say that a human has reviewed
 the code, for example:
@@ -114,6 +117,10 @@ narration in these notices; they are review-status metadata, not a change log.
   documentation URL, equation or section). Record assumptions, units, and
   data provenance.
 - Write tests that encode correctness claims, not merely exercise code paths.
+- When the user asks for an apologia or code justification, invoke the
+  `code-apologia` skill. Write under `/work/apologia/<project>/`, quote every
+  non-empty first-party source, test, script, and config line, and run the
+  skill's coverage checker before reporting completion.
 
 ## Style
 

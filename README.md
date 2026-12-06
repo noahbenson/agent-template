@@ -315,6 +315,10 @@ data. Do not commit secrets. See [`sessions/README.md`](sessions/README.md).
   The included `immlib` skill covers the `immlib` and `pcollections` lazy
   immutable paradigm, workflows, units, and NumPy/PyTorch/pint-tolerant math.
   Add skills in `skills/` and restart the container.
+- The included `code-apologia` skill describes how to write a rigorous,
+  line-by-line defense of a project as notebooks under `/work/apologia/`. It
+  includes a coverage checker and requires the notebooks and demos to run in the
+  base environment.
 - `requirements.txt` pins `immlib` and `pcollections` to public 1.x revisions.
   PyPI's default releases use the 0.x API, so the pins are intentional; change
   them if you use a different branch.
