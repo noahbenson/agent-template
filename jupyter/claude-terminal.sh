@@ -24,5 +24,6 @@ exec ttyd \
     --writable \
     --once \
     --client-option disableReconnect=true \
+    --client-option macOptionIsMeta=true \
     --base-path "${base}${name}/" \
     /usr/local/bin/claude

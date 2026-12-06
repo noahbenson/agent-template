@@ -119,6 +119,9 @@ dependencies on the host.
    automatically reconnecting or restarting Claude. Close the tab to end the
    session. The new-window launcher behaves the same way.
 
+   On macOS, Option is treated as the Meta key in both Claude terminal views
+   and the JupyterLab terminal, so Option-B/Option-F navigate by word.
+
    You can also open any Jupyter terminal and run `claude`. The terminal
    launcher command remains available in the command palette as a fallback;
    it uses `exec claude`, so the terminal tab closes when Claude exits.
