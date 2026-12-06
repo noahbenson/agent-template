@@ -196,9 +196,9 @@ Claude Code uses the custom **High Contrast Black** theme from
 `jupyter/themes/high-contrast-black.json`, based on the ANSI palette with a
 black terminal background. The entrypoint copies it into
 `$CLAUDE_CONFIG_DIR/themes/` and selects it when the session theme is unset,
-`dark`, or `auto`; a custom or light theme you selected is preserved. Both ttyd
-views use the dark xterm theme, and the JupyterLab terminal uses its black dark
-theme.
+`dark`, or `auto`; a custom or light theme you selected is preserved. Claude
+launcher URLs pass a black high-contrast xterm palette to ttyd, and the
+JupyterLab terminal uses its black dark theme.
 
 ### Status line
 

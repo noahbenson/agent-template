@@ -22,9 +22,7 @@ esac
 exec ttyd \
     --port "${port}" \
     --writable \
-    --once \
     --client-option disableReconnect=true \
     --client-option macOptionIsMeta=true \
-    --client-option theme=dark \
     --base-path "${base}${name}/" \
     /usr/local/bin/claude
