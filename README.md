@@ -130,10 +130,12 @@ for working with PDF references.
 ## Cost estimates
 
 Claude Code reports its own local estimate in `/cost`, the status line, and
-`total_cost_usd`; it is not a Fireworks invoice. The template configures
-`modelPricing` in `jupyter/settings.json` for the default Fireworks model,
-DeepSeek V4.1 Flash 1017, using Fireworks Standard rates from
-[fireworks.ai/pricing](https://fireworks.ai/pricing):
+`total_cost_usd`; it is not a Fireworks invoice. Claude Code only honors
+`modelPricing` from managed settings, so the template stores it in
+`jupyter/managed-settings.json`, mounted read-only at
+`/etc/claude-code/managed-settings.json`, and bakes it into the image. It is
+configured for the default Fireworks model, DeepSeek V4.1 Flash 1017, using
+Fireworks Standard rates from [fireworks.ai/pricing](https://fireworks.ai/pricing):
 
 - input: $0.30 per million tokens;
 - output: $1.20 per million tokens;
@@ -141,10 +143,9 @@ DeepSeek V4.1 Flash 1017, using Fireworks Standard rates from
 - cache writes: no fee.
 
 If you change `CLAUDE_MODEL` or use a different Fireworks pricing tier, update
-that block to match. Existing sessions may retain estimates computed before a
-pricing change; Fireworks billing remains authoritative. The entrypoint merges
-the template pricing into an existing `/sessions/claude/settings.json` without
-overriding model IDs you have already configured.
+`jupyter/managed-settings.json` to match. Existing sessions may retain
+estimates computed before a pricing change; Fireworks billing remains
+authoritative.
 
 ## Requirements
 
@@ -418,9 +419,11 @@ socket mode on the target Linux server. See [`sock/README.md`](sock/README.md).
   any explicitly configured storage volumes are mounted.** The agent sees
   `work/` (as `/work`), `references/` read-only (as `/references`), `sock/` (as
   `/sock`), `sessions/` (as `/sessions`), submodule git metadata (as
-  `/.git/modules`), and read-only copies of `CLAUDE.md` and `skills/` (as
-  `/agent`). If configured, it also sees `/cache`, `/store`, and read-only
-  `/data`. It does not see `.env` or the rest of the outer repository.
+  `/.git/modules`), read-only copies of `CLAUDE.md` and `skills/` (as
+  `/agent`), and read-only managed Claude settings (as
+  `/etc/claude-code/managed-settings.json`). If configured, it also sees
+  `/cache`, `/store`, and read-only `/data`. It does not see `.env` or the
+  rest of the outer repository.
 - **Jupyter is published only on localhost** (`127.0.0.1`) in TCP mode and
   protected by `JUPYTER_TOKEN`. In sock mode there is no TCP listener;
   Jupyter authentication is disabled and the `0600` socket plus forwarding

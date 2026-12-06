@@ -185,11 +185,12 @@ Only these paths are bound into the instance:
 | runtime `keyproxy/` | `/run/keyproxy` | rw |
 | `CLAUDE.md` | `/agent/CLAUDE.md` | ro |
 | `skills/` | `/agent/skills` | ro |
+| `jupyter/managed-settings.json` | `/etc/claude-code/managed-settings.json` | ro |
 | `.git/modules/` | `/.git/modules` | ro |
 
 The outer repository root, `.env`, `.git`, and the host home are never bound;
-only the explicit `references/` subdirectory is exposed, read-only. The
-instance uses `--containall`, `--cleanenv`, `--no-mount
+only the explicit `references/` and `jupyter/managed-settings.json` subpaths are
+exposed, read-only. The instance uses `--containall`, `--cleanenv`, `--no-mount
 home,cwd,hostfs`, an isolated network (`--net --network none`), and
 `--no-privs` when supported. The SIF root is read-only. `/proc`, `/sys`,
 `/dev`, `/tmp`, and `/dev/shm` are provided by Apptainer's contained runtime;

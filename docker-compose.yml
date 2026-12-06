@@ -39,6 +39,9 @@ services:
       # config by the entrypoint.
       - "./CLAUDE.md:/agent/CLAUDE.md:ro,z"
       - "./skills:/agent/skills:ro,z"
+      # Managed Claude Code settings, including Fireworks model pricing. Claude
+      # Code only honors modelPricing from managed settings.
+      - "./jupyter/managed-settings.json:/etc/claude-code/managed-settings.json:ro,z"
     environment:
       CLAUDE_CONFIG_DIR: /sessions/claude
       # Claude Code talks to the key proxy, never to Fireworks directly.

@@ -2,6 +2,7 @@
 # Edits have been made by the LLM since the last human review:
 #   - package list
 #   - storage mount targets
+#   - managed Claude settings
 Bootstrap: docker
 From: quay.io/jupyter/pytorch-notebook:python-3.13
 
@@ -15,6 +16,7 @@ From: quay.io/jupyter/pytorch-notebook:python-3.13
     jupyter/claude-wrapper.sh /usr/local/share/agent/claude-wrapper.sh
     jupyter/claude_server_config.py /tmp/claude_server_config.py
     jupyter/settings.json /usr/local/share/agent/settings.json
+    jupyter/managed-settings.json /tmp/managed-settings.json
     jupyter/claude-config.json /usr/local/share/agent/claude-config.json
     jupyter/claude-icon.svg /usr/local/share/agent/claude-icon.svg
     jupyter/themes/high-contrast-black.json /usr/local/share/agent/themes/high-contrast-black.json
@@ -62,9 +64,12 @@ From: quay.io/jupyter/pytorch-notebook:python-3.13
     jupyter labextension disable "@jupyterlab/apputils-extension:announcements" || true
 
     mkdir -p /sessions /sock /home/agent /run/keyproxy /.git/modules \
-        /cache /store /data /references
+        /cache /store /data /references /etc/claude-code
+    cp /tmp/managed-settings.json /etc/claude-code/managed-settings.json
+    rm -f /tmp/managed-settings.json
     chmod 555 /data /references
     chmod 644 /usr/local/share/agent/themes/high-contrast-black.json
+    chmod 644 /etc/claude-code/managed-settings.json
     chmod 755 \
         /usr/local/bin/agent-entrypoint.sh \
         /usr/local/bin/agent-apptainer-entrypoint.sh \

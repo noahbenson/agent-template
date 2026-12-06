@@ -3,6 +3,7 @@
 # Edits have been made by the LLM since the last human review:
 #   - storage settings and bind mounts
 #   - runtime directory preparation
+#   - managed Claude settings bind
 # Apptainer runtime backend: isolated network, Unix-socket keyproxy, instance.
 
 apptainer_settings() {
@@ -256,6 +257,7 @@ apptainer_start() {
         --bind "${APPTAINER_RUNTIME_DIR}/keyproxy:/run/keyproxy" \
         --bind "${here}/CLAUDE.md:/agent/CLAUDE.md:ro" \
         --bind "${here}/skills:/agent/skills:ro" \
+        --bind "${here}/jupyter/managed-settings.json:/etc/claude-code/managed-settings.json:ro" \
         --bind "${here}/.git/modules:/.git/modules:ro")
     if [ -n "${APPTAINER_DATA_DIR}" ]; then
         args+=(--bind "${APPTAINER_DATA_DIR}:/data:ro")
