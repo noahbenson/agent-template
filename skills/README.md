@@ -23,5 +23,10 @@ The included `code-apologia` skill defines how to write a line-by-line,
 concept-ordered defense of a project as notebooks under `/work/apologia/`. It
 includes a stdlib-only coverage checker in `scripts/check_apologia.py`.
 
+The included `diary` skill defines how to keep a chronological, evidence-backed
+notebook diary of executing a plan under `/work/diary/`. It includes notebook
+and recording references and reuses the apologia's narrative rules; the
+complete original plan is appended verbatim to `00-index.ipynb`.
+
 Keep `SKILL.md` focused and under 500 lines; put long API details in
 `reference/` files and link to them from `SKILL.md`.

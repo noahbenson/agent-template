@@ -319,6 +319,11 @@ data. Do not commit secrets. See [`sessions/README.md`](sessions/README.md).
   line-by-line defense of a project as notebooks under `/work/apologia/`. It
   includes a coverage checker and requires the notebooks and demos to run in the
   base environment.
+- The included `diary` skill records the execution of a plan as a chronological
+  notebook sequence under `/work/diary/<timestamp>_<plan-slug>/`. It follows the
+  apologia's narrative rules, records commands, outputs, conclusions, and plan
+  consequences, appends the complete original plan to the index, and requires
+  executable plot code to run in the base environment.
 - `requirements.txt` pins `immlib` and `pcollections` to public 1.x revisions.
   PyPI's default releases use the 0.x API, so the pins are intentional; change
   them if you use a different branch.

@@ -23,9 +23,9 @@ comment syntax:
 Use `#`, `//`, `/* ... */`, `%`, or whatever comment marker the language uses.
 For a notebook, put the same two lines in the first Markdown cell. Do not add
 the notice to data files, generated files, lock files, or Markdown. Apologia
-notebooks are an exception: they are explicitly AI-written defense documents,
-so they carry the disclosure in `00-index.ipynb` instead of an AI-assistance
-notice.
+and diary notebooks are exceptions: they are explicitly AI-written
+defense/record documents, so they carry the disclosure in `00-index.ipynb`
+instead of an AI-assistance notice.
 
 The human reviewer changes the second line to say that a human has reviewed
 the code, for example:
@@ -77,6 +77,18 @@ narration in these notices; they are review-status metadata, not a change log.
 - Before every commit, inspect the diff and remove any development-progress
   narration that leaked into comments or docstrings; move it into the commit
   message.
+
+## Diaries
+
+- When the user asks for a diary, journal, logbook, or chronological record of
+  executing a plan, invoke the `diary` skill. Write under
+  `/work/diary/<local-timestamp>_<plan-slug>/`, record each step as it happens,
+  and verify executable notebook code in `base`.
+- The diary's `00-index.ipynb` contains the complete original plan verbatim at
+  the end.
+- Diary notebooks are the sanctioned place for chronological narration. Project
+  source comments and docstrings remain free of progress narration; development
+  history belongs in diaries and commit messages.
 
 ## Abstractions
 
