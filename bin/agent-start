@@ -101,7 +101,17 @@ if [ "${port}" != "sock" ]; then
     compose_files+=(-f docker-compose.tcp.yml)
 fi
 
-AGENT_STARTED_BY_WRAPPER=1 docker compose "${compose_files[@]}" up -d "$@"
+up_args=(-d)
+image_name="$(docker compose "${compose_files[@]}" config --images 2>/dev/null | grep -E -- '-agent$' | head -n 1 || true)"
+container_id="$(docker compose "${compose_files[@]}" ps -q agent 2>/dev/null | head -n 1 || true)"
+if [ -n "${image_name}" ] && [ -n "${container_id}" ]; then
+    image_id="$(docker image inspect -f '{{.Id}}' "${image_name}" 2>/dev/null || true)"
+    container_image_id="$(docker inspect -f '{{.Image}}' "${container_id}" 2>/dev/null || true)"
+    if [ -n "${image_id}" ] && [ -n "${container_image_id}" ] && [ "${image_id}" != "${container_image_id}" ]; then
+        up_args+=(--force-recreate)
+    fi
+fi
+AGENT_STARTED_BY_WRAPPER=1 docker compose "${compose_files[@]}" up "${up_args[@]}" "$@"
 
 if [ "${port}" = "sock" ]; then
     for _ in $(seq 1 30); do

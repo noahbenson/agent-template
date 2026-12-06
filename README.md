@@ -197,7 +197,9 @@ follows `CLAUDE_MODEL_NAME`. The spend is Claude Code's local estimate, not a
 Fireworks invoice.
 
 After changing `Dockerfile`, `requirements.txt`, or a build override, rebuild
-with `bin/agent-start --build`.
+with `bin/agent-start --build`. After a separate `docker compose build`,
+run `bin/agent-start` to recreate containers when the image changed;
+`docker compose restart` reuses the existing containers.
 
 ## Configuration
 
