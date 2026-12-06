@@ -36,18 +36,20 @@ the environment and the record of the work: the Docker/Apptainer configuration,
 The project itself lives in one or more git repositories under `work/`. The
 `work/` directory is not itself a git repository; each project repository is a
 subdirectory such as `work/<name>`. The container mounts `work/` as `/work`,
-`share/` as `/share`, `sock/` as `/sock`, the session directory, and the
-read-only instruction files; the rest of the outer repository, including
-`.env`, is not mounted. A common setup is one git submodule under `work/`, but
-`work/` may hold several repositories, loose files, or nothing.
+`references/` as `/references` read-only, `sock/` as `/sock`, the session
+directory, and the read-only instruction files; `/cache`, `/store`, and `/data`
+are separate container storage paths. The rest of the outer repository,
+including `.env`, is not mounted. A common setup is one git submodule under
+`work/`, but `work/` may hold several repositories and user-viewed documents;
+it is not for datasets, logs, or scratch files.
 
 ## How it fits together
 
 ```text
 outer repository
 ├── .env                    credentials and settings (never committed)
-├── work/           ──────► /work        project files the agent can edit
-├── share/          ──────► /share       files shared with the host
+├── work/           ──────► /work        project documents the agent can edit
+├── references/     ──────► /references  read-only reference material
 ├── sock/           ──────► /sock        JupyterLab Unix socket (sock mode)
 ├── sessions/       ──────► /sessions    transcripts and Claude settings
 ├── CLAUDE.md       ──────► /agent       instructions loaded every session
@@ -58,11 +60,14 @@ outer repository
                     JupyterLab + Claude Code container
 ```
 
-- **`work/`** — the project workspace and the only project content the agent
-  can see.
-- **`share/`** — files shared between the host and the container, such as
-  datasets or scratch files. Its contents are ignored by git except for its
-  README.
+The container also has `/cache` (fast transient scratch), `/store` (long-term
+project storage), and `/data` (optional read-only input data). They are not
+repository directories; see [Storage](#storage).
+
+- **`work/`** — project repositories and user-viewed documents; not datasets,
+  logs, caches, or intermediate data.
+- **`references/`** — read-only papers, textbooks, and notes. Its contents are
+  ignored by git except for its README.
 - **`sock/`** — the JupyterLab Unix socket used by Docker socket mode; Apptainer uses a node-local runtime socket and prints its path when `AGENT_PORT=sock`. Only
   its README is tracked.
 - **`sessions/`** — Claude Code's transcripts and settings, saved across
@@ -73,6 +78,54 @@ outer repository
   them.
 - **`keyproxy`** — a separate service that holds the API key and forwards
   requests to the model provider. The agent container never receives the key.
+
+## Storage
+
+`/work` is a slow shared filesystem for documents and products the user opens.
+Do not put datasets, model checkpoints, logs, caches, or intermediate data
+there, and do not run sustained large reads or writes against it.
+
+| Path | Purpose | Docker default | Apptainer default |
+|---|---|---|---|
+| `/work` | Project repositories and user-viewed documents | Host `work/`, rw | Host `work/`, rw |
+| `/cache` | Fast, transient agent scratch | Container-local, ephemeral | Runtime `cache/`, ephemeral |
+| `/store` | Long-term project data, results, and models | Container-local, ephemeral | Runtime `store/`, ephemeral |
+| `/data` | Optional input or example data | Empty, read-only | Unmounted; optional read-only |
+| `/references` | Papers, textbooks, notes, and other references | Host `references/`, read-only | Host `references/`, read-only |
+
+`/cache` is agent-owned and may be cleared without notice. `/store` is shared
+with the user and should be reorganized cautiously. `/data` and `/references`
+are never written by the agent.
+
+JupyterLab remains rooted at `/work`, so the other paths are not in its file
+browser. Use absolute paths from notebooks and terminals; for example,
+`pd.read_parquet("/store/project/results.parquet")` or `cd /cache`.
+
+For Docker, `/cache` and `/store` are writable image directories but disappear
+when the container is recreated. Add host volumes in `docker-compose.yml`:
+
+```yaml
+      # Fast host scratch.
+      - "/absolute/fast/scratch:/cache:z"
+      # Durable project storage.
+      - "/absolute/project/store:/store:z"
+      # Optional read-only input data.
+      - "/absolute/input/data:/data:ro,z"
+```
+
+For Apptainer, `/cache` and `/store` default to node-local runtime directories
+and disappear when the allocation ends. Set `AGENT_APPTAINER_CACHE_DIR`,
+`AGENT_APPTAINER_STORE_DIR`, `AGENT_APPTAINER_DATA_DIR`, or
+`AGENT_APPTAINER_REFERENCES_DIR` for external paths. See
+[`apptainer/README.md`](apptainer/README.md#storage).
+
+Create host directories before mounting them. Compose may create a missing
+bind source as a root-owned directory. The default
+`./references:/references:ro,z` source can be replaced with an external
+read-only directory.
+
+The image includes `pdftotext` and `pdfinfo` from `poppler-utils`, plus `pypdf`,
+for working with PDF references.
 
 ## Requirements
 
@@ -154,8 +207,9 @@ dependencies on the host.
 | `bin/agent-exec <command>` | Run a command inside the agent container (for example `bin/agent-exec bash`). |
 
 Inside JupyterLab you can browse and edit `work/`, open notebooks, use the
-built-in terminal, and run Emacs with `emacs`. `/share` is also available in
-the container for files shared with the host.
+built-in terminal, and run Emacs with `emacs`. `/cache`, `/store`, `/data`, and
+`/references` are outside JupyterLab's file browser; use their absolute paths
+in notebooks and terminals. See [Storage](#storage).
 
 The launcher groups its entries into three rows:
 
@@ -341,11 +395,13 @@ socket mode on the target Linux server. See [`sock/README.md`](sock/README.md).
   `jovyan`, the setuid bit on `sudo` is disabled, and Compose sets
   `no-new-privileges:true` on the agent. Running as a non-root user, the agent
   cannot become root inside the container.
-- **Only the workspace, share, socket, sessions, and instruction files are
-  mounted.** The agent sees `work/` (as `/work`), `share/` (as `/share`),
-  `sock/` (as `/sock`), `sessions/` (as `/sessions`), submodule git metadata
-  (as `/.git/modules`), and read-only copies of `CLAUDE.md` and `skills/` (as
-  `/agent`). It does not see `.env` or the rest of the outer repository.
+- **Only the workspace, references, socket, sessions, instruction files, and
+  any explicitly configured storage volumes are mounted.** The agent sees
+  `work/` (as `/work`), `references/` read-only (as `/references`), `sock/` (as
+  `/sock`), `sessions/` (as `/sessions`), submodule git metadata (as
+  `/.git/modules`), and read-only copies of `CLAUDE.md` and `skills/` (as
+  `/agent`). If configured, it also sees `/cache`, `/store`, and read-only
+  `/data`. It does not see `.env` or the rest of the outer repository.
 - **Jupyter is published only on localhost** (`127.0.0.1`) in TCP mode and
   protected by `JUPYTER_TOKEN`. In sock mode there is no TCP listener;
   Jupyter authentication is disabled and the `0600` socket plus forwarding
@@ -453,6 +509,7 @@ the following development tools:
 - `uv`, `poetry`, `hatch`
 - `gfortran`, `cmake`, `pkg-config`
 - `jq`, `fd`, `ripgrep`
+- `pdftotext`, `pdfinfo` (`poppler-utils`), and `pypdf` for PDF references
 - Emacs (`emacs-nox`)
 
 For a CUDA base image, install the matching CUDA build of JAX if you need GPU
@@ -490,12 +547,28 @@ Then rebuild with `bin/agent-start --build` or
 | `proxy/` | The keyproxy service that holds the API key. |
 | `skills/` | Claude Code skills copied into the session directory. |
 | `sessions/` | Persistent transcripts and Claude settings. |
-| `share/` | Files shared between the host and the container; contents are ignored by git. |
+| `references/` | Read-only reference material; contents are ignored by git except the README. |
 | `sock/` | JupyterLab Unix socket directory; contents are ignored by git except the README. |
-| `work/` | The project workspace, mounted at `/work`. |
+| `work/` | Project repositories and user-viewed documents, mounted at `/work`. |
+
+`cache/`, `store/`, and `data/` are not repository directories. Their container
+paths are created by the image and are mounted from the host only when
+configured. See [Storage](#storage).
 
 ## Troubleshooting
 
+- **`/cache` or `/store` was empty after recreating the container.** Those
+  paths are container-local unless you add a volume in `docker-compose.yml`.
+  For Apptainer, they default to the node-local runtime directory and vanish
+  with the allocation. Set the `AGENT_APPTAINER_*` storage paths for durable
+  storage. See [Storage](#storage).
+- **Permission denied writing to a mounted `/cache`, `/store`, or `/data`.**
+  On Linux, the Docker container runs as uid `1000` (`jovyan`); Apptainer uses
+  your host UID. Make an external cache or store directory writable by the
+  container user; `/data` is intentionally read-only.
+- **`/references` is empty or missing.** Check that the `./references` source
+  exists and is mounted at `/references`. The repository tracks only
+  `references/README.md`; add reference files on the host.
 - **Two copies of the template interfere.** Give each clone a unique directory
   basename or set `COMPOSE_PROJECT_NAME` in its `.env`, and use different
   `AGENT_PORT` values (or sock mode).

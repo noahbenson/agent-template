@@ -40,7 +40,9 @@ For a diary, use `/work/diary/<timestamp>_<slug>`. The script:
 - writes a mirrored `.html` tree;
 - rewrites local `.ipynb` links to `.html`;
 - copies referenced local images, logs, data, and other assets under the same
-  relative paths so links and Markdown images resolve;
+  relative paths so links and Markdown images resolve; assets under
+  `/cache`, `/store`, `/data`, and `/references` are not copied and should be
+  recorded as inline code rather than Markdown links;
 - adds `scope="col"` to table headers that lack it;
 - fails if an exported image has no meaningful alt text.
 
@@ -67,7 +69,10 @@ Markdown image is the accessible version in the HTML.
 
 For an apologia, save demo figures under `90-demos/figures/`; for a diary, use
 `artifacts/plots/`. Keep paths relative to the notebook so both the notebook and
-the mirrored HTML resolve them.
+the mirrored HTML resolve them. Narrative figures must live under
+`/work/apologia/<project>/` or `/work/diary/<timestamp>_<slug>/`; a
+`/cache`, `/store`, `/data`, or `/references` image is not copied into the
+exported HTML.
 
 ## Audit command
 
@@ -95,6 +100,8 @@ HTML checks include:
 - meaningful alt text on every content image;
 - accessible names for links and existing local targets;
 - table headers and duplicate IDs;
+- errors for images under `/cache`, `/store`, `/data`, or `/references`, which
+  are not copied into the export, and warnings for links to those paths;
 - manual-review items for iframes, media, inline SVG, and inline color styles.
 
 The checker is static. It cannot certify computed contrast, focus order,

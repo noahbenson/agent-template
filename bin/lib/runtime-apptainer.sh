@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# --
+# Edits have been made by the LLM since the last human review:
+#   - storage settings and bind mounts
+#   - runtime directory preparation
 # Apptainer runtime backend: isolated network, Unix-socket keyproxy, instance.
 
 apptainer_settings() {
@@ -20,6 +24,13 @@ apptainer_settings() {
     APPTAINER_NETWORK="${APPTAINER_NETWORK:-isolated}"
     APPTAINER_NV="${AGENT_APPTAINER_NV:-$(env_value AGENT_APPTAINER_NV)}"
     APPTAINER_NV="${APPTAINER_NV:-auto}"
+    APPTAINER_CACHE_DIR="${AGENT_APPTAINER_CACHE_DIR:-$(env_value AGENT_APPTAINER_CACHE_DIR)}"
+    APPTAINER_CACHE_DIR="${APPTAINER_CACHE_DIR:-${APPTAINER_RUNTIME_DIR}/cache}"
+    APPTAINER_STORE_DIR="${AGENT_APPTAINER_STORE_DIR:-$(env_value AGENT_APPTAINER_STORE_DIR)}"
+    APPTAINER_STORE_DIR="${APPTAINER_STORE_DIR:-${APPTAINER_RUNTIME_DIR}/store}"
+    APPTAINER_DATA_DIR="${AGENT_APPTAINER_DATA_DIR:-$(env_value AGENT_APPTAINER_DATA_DIR)}"
+    APPTAINER_REFERENCES_DIR="${AGENT_APPTAINER_REFERENCES_DIR:-$(env_value AGENT_APPTAINER_REFERENCES_DIR)}"
+    APPTAINER_REFERENCES_DIR="${APPTAINER_REFERENCES_DIR:-${here}/references}"
     KEYPROXY_PORT="${KEYPROXY_PORT:-$(env_value KEYPROXY_PORT)}"
     KEYPROXY_PORT="${KEYPROXY_PORT:-4141}"
     APPTAINER_ENV_FILE="${APPTAINER_RUNTIME_DIR}/agent.env"
@@ -29,6 +40,8 @@ apptainer_settings() {
     APPTAINER_SOCKET="${APPTAINER_RUNTIME_DIR}/sock/0"
     export APPTAINER_INSTANCE APPTAINER_RUNTIME_DIR APPTAINER_IMAGE
     export APPTAINER_NETWORK APPTAINER_NV KEYPROXY_PORT
+    export APPTAINER_CACHE_DIR APPTAINER_STORE_DIR APPTAINER_DATA_DIR
+    export APPTAINER_REFERENCES_DIR
 }
 
 apptainer_require_command() {
@@ -45,8 +58,21 @@ apptainer_require_command() {
 apptainer_prepare_runtime() {
     mkdir -p "${APPTAINER_RUNTIME_DIR}/sock" \
         "${APPTAINER_RUNTIME_DIR}/keyproxy" \
-        "${here}/sessions/home"
+        "${here}/sessions/home" \
+        "${APPTAINER_CACHE_DIR}" \
+        "${APPTAINER_STORE_DIR}"
     chmod 700 "${APPTAINER_RUNTIME_DIR}" "${APPTAINER_RUNTIME_DIR}/keyproxy"
+    case "${APPTAINER_CACHE_DIR}" in
+        "${APPTAINER_RUNTIME_DIR}"/*) chmod 700 "${APPTAINER_CACHE_DIR}" ;;
+    esac
+    if [ ! -d "${APPTAINER_REFERENCES_DIR}" ]; then
+        echo "Error: references directory not found: ${APPTAINER_REFERENCES_DIR}" >&2
+        return 1
+    fi
+    if [ -n "${APPTAINER_DATA_DIR}" ] && [ ! -d "${APPTAINER_DATA_DIR}" ]; then
+        echo "Error: data directory not found: ${APPTAINER_DATA_DIR}" >&2
+        return 1
+    fi
 }
 
 apptainer_keyproxy_health() {
@@ -221,7 +247,9 @@ apptainer_start() {
         --env-file "${APPTAINER_ENV_FILE}" \
         --pid-file "${APPTAINER_RUNTIME_DIR}/agent.pid" \
         --bind "${here}/work:/work" \
-        --bind "${here}/share:/share" \
+        --bind "${APPTAINER_CACHE_DIR}:/cache" \
+        --bind "${APPTAINER_STORE_DIR}:/store" \
+        --bind "${APPTAINER_REFERENCES_DIR}:/references:ro" \
         --bind "${here}/sessions:/sessions" \
         --bind "${here}/sessions/home:/home/agent" \
         --bind "${APPTAINER_RUNTIME_DIR}/sock:/sock" \
@@ -229,6 +257,9 @@ apptainer_start() {
         --bind "${here}/CLAUDE.md:/agent/CLAUDE.md:ro" \
         --bind "${here}/skills:/agent/skills:ro" \
         --bind "${here}/.git/modules:/.git/modules:ro")
+    if [ -n "${APPTAINER_DATA_DIR}" ]; then
+        args+=(--bind "${APPTAINER_DATA_DIR}:/data:ro")
+    fi
     if apptainer instance start --help 2>&1 | grep -q -- '--no-privs'; then
         args+=(--no-privs)
     fi

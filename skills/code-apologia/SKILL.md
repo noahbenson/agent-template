@@ -41,7 +41,18 @@ Create:
 /work/apologia/<project>/
   html/             # generated accessible HTML mirror
   90-demos/figures/ # saved demo figures
+
+/cache/apologia/<project>/
+  logs/             # full redacted command output, transient
+  data/             # intermediate demo data, transient
+
+/store/<project>/   # durable datasets, results, and models
 ```
+
+Keep notebooks, figures, and HTML under `/work`. Put full logs and intermediate
+demo data under `/cache`; put final datasets or models under `/store`. `/data`
+is read-only input data and `/references` is read-only reference material.
+Never write to either.
 
 The project's code lives at `/work/<project>` (or another repository root under
 `/work`). The apologia is outside the project repository; the user commits the
@@ -197,6 +208,9 @@ the code is correct.
 - Save demo figures under `90-demos/figures/`; embed them with Markdown images
   that have meaningful alt text and visible captions. Do not rely on code-cell
   image outputs for the exported HTML.
+- Write intermediate demo data to `/cache/apologia/<project>/`; save final
+  datasets or models that the narrative needs to `/store`. Do not create data
+  directories under `/work`.
 - Use high-contrast, colorblind-safe palettes and do not encode meaning by
   color alone. See the `notebook-a11y` skill.
 - Export evaluated notebooks to `html/` with

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# --
+# Edits have been made by the LLM since the last human review:
+#   - storage directory setup
 # Shared host-side helpers for the Docker and Apptainer runtimes.
 
 file_mode() {
@@ -113,7 +116,7 @@ common_init() {
         echo "Warning: JUPYTER_TOKEN is empty; Jupyter will generate a random token. Read it from the runtime log." >&2
     fi
 
-    mkdir -p share sock
+    mkdir -p sock
     if [ -d .git ]; then
         mkdir -p .git/modules
     fi

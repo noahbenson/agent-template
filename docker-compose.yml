@@ -10,10 +10,19 @@ services:
         CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-latest}
     working_dir: /work
     volumes:
-      # The project workspace.
+      # The project workspace. Documents and user-viewed products only.
       - "./work:/work:z"
-      # Files shared between the host and the container.
-      - "./share:/share:z"
+      # Read-only reference material. Replace this source with an external
+      # directory if the references should live outside the repository.
+      - "./references:/references:ro,z"
+      # Optional fast host scratch. Unmounted /cache is container-local and
+      # ephemeral; add a bind for persistence.
+      # - "/absolute/fast/scratch:/cache:z"
+      # Optional long-term project storage. Unmounted /store is container-local
+      # and ephemeral; add a bind for persistence.
+      # - "/absolute/project/store:/store:z"
+      # Optional read-only input data.
+      # - "/absolute/input/data:/data:ro,z"
       # JupyterLab's Unix socket when AGENT_PORT=sock.
       - "./sock:/sock:z"
       # Claude Code's persistent config, settings, and transcripts.

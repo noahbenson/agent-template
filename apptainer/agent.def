@@ -1,3 +1,7 @@
+# --
+# Edits have been made by the LLM since the last human review:
+#   - package list
+#   - storage mount targets
 Bootstrap: docker
 From: quay.io/jupyter/pytorch-notebook:python-3.13
 
@@ -28,7 +32,7 @@ From: quay.io/jupyter/pytorch-notebook:python-3.13
 
     apt-get update
     apt-get install -y --no-install-recommends \
-        ttyd emacs-nox lsof screen iproute2 ripgrep git socat \
+        ttyd emacs-nox lsof screen iproute2 ripgrep git socat poppler-utils \
         build-essential gfortran cmake pkg-config jq fd-find \
         libopenmpi-dev openmpi-bin libnetcdf-dev libhdf5-dev
     rm -rf /var/lib/apt/lists/*
@@ -57,7 +61,9 @@ From: quay.io/jupyter/pytorch-notebook:python-3.13
 
     jupyter labextension disable "@jupyterlab/apputils-extension:announcements" || true
 
-    mkdir -p /sessions /sock /share /home/agent /run/keyproxy /.git/modules
+    mkdir -p /sessions /sock /home/agent /run/keyproxy /.git/modules \
+        /cache /store /data /references
+    chmod 555 /data /references
     chmod 644 /usr/local/share/agent/themes/high-contrast-black.json
     chmod 755 \
         /usr/local/bin/agent-entrypoint.sh \

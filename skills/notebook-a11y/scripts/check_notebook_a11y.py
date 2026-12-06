@@ -48,6 +48,15 @@ RAW_COMPLEX_RE = re.compile(
     r"<(script|iframe|video|audio|object|canvas|svg)\b", re.IGNORECASE
 )
 IMAGE_MIMES = ("image/png", "image/jpeg", "image/svg+xml", "image/gif")
+EXTERNAL_ROOTS = (Path("/cache"), Path("/store"), Path("/data"), Path("/references"))
+
+
+def is_external_storage(value: str) -> bool:
+    raw = unescape(value.split("#", 1)[0].split("?", 1)[0])
+    if not raw.startswith("/"):
+        return False
+    path = Path(raw)
+    return any(path == root or root in path.parents for root in EXTERNAL_ROOTS)
 
 
 @dataclass
@@ -208,6 +217,12 @@ def check_notebook(path: Path, root: Path, report: Report, allow_unevaluated: bo
                             f"{rel} cell {index} line {line_number}: "
                             f"image {src} needs meaningful alt text"
                         )
+                    if is_external_storage(src):
+                        report.error(
+                            f"{rel} cell {index} line {line_number}: "
+                            f"image {src} is outside /work and is not copied "
+                            "into the exported HTML"
+                        )
                 for tag in RAW_IMG_RE.findall(line):
                     match_alt = RAW_ALT_RE.search(tag)
                     alt = match_alt.group(2) if match_alt else ""
@@ -226,6 +241,12 @@ def check_notebook(path: Path, root: Path, report: Report, allow_unevaluated: bo
                         f"{rel} cell {index} line {line_number}: "
                         f"link to {target} has non-descriptive text"
                     )
+                if is_external_storage(target):
+                    report.warn(
+                        f"{rel} cell {index} line {line_number}: link to {target} "
+                        "is container-only and is not portable in the exported HTML"
+                    )
+                    continue
                 if target.endswith(".ipynb") and not (path.parent / target).exists():
                     report.error(
                         f"{rel} cell {index} line {line_number}: broken local link {target}"
@@ -315,6 +336,10 @@ def check_html(path: Path, root: Path, report: Report) -> None:
                     f"{rel}: <img> has empty alt but is not marked decorative "
                     f"(src={src})"
                 )
+        if is_external_storage(src):
+            report.error(
+                f"{rel}: image source is outside /work and was not copied: {src}"
+            )
         if src.lower().endswith(".ipynb"):
             report.error(f"{rel}: image source points to a notebook: {src}")
 
@@ -331,6 +356,12 @@ def check_html(path: Path, root: Path, report: Report) -> None:
             continue
         target = href.split("#", 1)[0].split("?", 1)[0]
         if not target:
+            continue
+        if is_external_storage(target):
+            report.warn(
+                f"{rel}: link to container-only path {href} is not portable "
+                "in the exported HTML"
+            )
             continue
         if target.endswith(".ipynb"):
             report.error(f"{rel}: link still points to .ipynb: {href}")

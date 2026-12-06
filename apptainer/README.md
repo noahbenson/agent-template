@@ -98,6 +98,29 @@ AGENT_APPTAINER_RUNTIME_DIR=/local/scratch/$USER/agent-$USER
 `AGENT_APPTAINER_NV=auto|1|0` controls `--nv`. `AGENT_APPTAINER_INSTANCE`
 overrides the generated project-scoped instance name.
 
+### Storage
+
+`/work` is for documents and user-viewed products only. Do not put datasets,
+logs, caches, or intermediate data there; `/work` is shared I/O and should not
+sustain large reads or writes.
+
+| Path | Default host source | Access | Lifetime |
+|---|---|---|---|
+| `/cache` | `AGENT_APPTAINER_CACHE_DIR`, else runtime `cache/` | rw | node-local, transient |
+| `/store` | `AGENT_APPTAINER_STORE_DIR`, else runtime `store/` | rw | node-local, transient by default |
+| `/data` | `AGENT_APPTAINER_DATA_DIR` when set | ro | user-managed |
+| `/references` | `AGENT_APPTAINER_REFERENCES_DIR`, else `references/` | ro | user-managed |
+
+The default cache and store are under the node-local runtime directory and are
+removed when the allocation ends. Set `AGENT_APPTAINER_STORE_DIR` to a durable
+project filesystem for long-term results, and `AGENT_APPTAINER_CACHE_DIR` to a
+fast scratch filesystem if the default is unsuitable. `/data` is optional and
+read-only; `/references` is read-only and defaults to the repository's
+`references/` directory. The SIF contains empty targets for all four paths.
+
+The image includes `pdftotext` and `pdfinfo` from `poppler-utils`, plus `pypdf`,
+for PDF references.
+
 ## Run
 
 Run inside a SLURM allocation (`salloc`/`srun` or a batch job) on the compute
@@ -152,7 +175,10 @@ Only these paths are bound into the instance:
 | Host path | Container path | Access |
 |---|---|---|
 | `work/` | `/work` | rw |
-| `share/` | `/share` | rw |
+| `AGENT_APPTAINER_CACHE_DIR` or runtime `cache/` | `/cache` | rw |
+| `AGENT_APPTAINER_STORE_DIR` or runtime `store/` | `/store` | rw |
+| `AGENT_APPTAINER_DATA_DIR` (optional) | `/data` | ro |
+| `AGENT_APPTAINER_REFERENCES_DIR` or `references/` | `/references` | ro |
 | `sessions/` | `/sessions` | rw |
 | `sessions/home/` | `/home/agent` | rw |
 | runtime `sock/` | `/sock` | rw |
@@ -161,8 +187,9 @@ Only these paths are bound into the instance:
 | `skills/` | `/agent/skills` | ro |
 | `.git/modules/` | `/.git/modules` | ro |
 
-The outer repository root, `.env`, `.git`, and the host home are never bound.
-The instance uses `--containall`, `--cleanenv`, `--no-mount
+The outer repository root, `.env`, `.git`, and the host home are never bound;
+only the explicit `references/` subdirectory is exposed, read-only. The
+instance uses `--containall`, `--cleanenv`, `--no-mount
 home,cwd,hostfs`, an isolated network (`--net --network none`), and
 `--no-privs` when supported. The SIF root is read-only. `/proc`, `/sys`,
 `/dev`, `/tmp`, and `/dev/shm` are provided by Apptainer's contained runtime;

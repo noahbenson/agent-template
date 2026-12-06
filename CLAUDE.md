@@ -4,11 +4,33 @@ This is a scientific software project developed collaboratively by a
 researcher and an AI agent. The workspace is `/work`; it may contain one or
 more git repositories. `/work` itself is not a git repository: each project
 repository is a subdirectory such as `/work/<name>`, where git commands belong.
-You manage only files under `/work`. `/sessions` is harness- and user-managed:
-do not edit, delete, or commit anything there, and do not try to manage the
-outer repository. `/share` is a host/container shared directory; its contents
-are ignored by git. Use it only for files the user explicitly shares, and do
-not commit it. `/sock` is harness-managed; do not edit or remove its contents.
+You manage files under `/work`, `/cache`, and `/store`. `/sessions` is
+harness- and user-managed: do not edit, delete, or commit anything there, and
+do not try to manage the outer repository. `/sock` is harness-managed; do not
+edit or remove its contents. `/data` and `/references` are read-only; never
+write to them.
+
+## Storage
+
+`/work` is a slow, shared I/O filesystem for documents and products the user
+views. Do not put datasets, model checkpoints, logs, caches, or intermediate
+data there, and do not run sustained large reads or writes against it. A file
+belongs in `/work` only if it is a deliverable the user opens.
+
+`/cache` is fast, node-local, transient storage owned by the agent. It may be
+cleared without notice. Use it for downloads, intermediate data, logs, and
+scratch. Reorganize it freely, and make sure anything needed later can be
+regenerated.
+
+`/store` is long-term project storage shared with the user and other people.
+Use it for datasets, results, and models that must survive. Be cautious about
+deleting or reorganizing it; if its organization is unclear, ask the user.
+
+`/data` is optional read-only input or example data. Never write to it.
+`/references` is optional read-only reference material. Never write to it. When
+planning, inspect `/references` early, incorporate relevant papers and notes,
+and cite the sources you use. Do not create local `cache/`, `store/`, or
+`data/` directories in the repository.
 
 ## AI assistance notices
 

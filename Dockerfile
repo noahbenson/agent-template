@@ -1,3 +1,7 @@
+# --
+# Edits have been made by the LLM since the last human review:
+#   - package list
+#   - storage mount targets
 ARG BASE_IMAGE=quay.io/jupyter/pytorch-notebook:python-3.13
 FROM ${BASE_IMAGE}
 
@@ -17,7 +21,7 @@ RUN conda install -y -n base 'nodejs>=22' \
 # and testing native extensions and Fortran/MPI/NetCDF projects.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ttyd emacs-nox lsof screen iproute2 ripgrep git socat \
+      ttyd emacs-nox lsof screen iproute2 ripgrep git socat poppler-utils \
       build-essential gfortran cmake pkg-config jq fd-find \
       libopenmpi-dev openmpi-bin libnetcdf-dev libhdf5-dev \
  && if ! command -v fd >/dev/null 2>&1 && command -v fdfind >/dev/null 2>&1; then \
@@ -68,7 +72,10 @@ RUN chmod 755 \
       /usr/local/bin/agent-apptainer-entrypoint.sh \
       /usr/local/bin/claude-terminal.sh \
       /usr/local/bin/agent-statusline \
- && mkdir -p /sessions /sock /share /home/agent /run/keyproxy /.git/modules \
+ && mkdir -p /sessions /sock /home/agent /run/keyproxy /.git/modules \
+      /cache /store /data /references \
+ && chown "${NB_USER}:${NB_GROUP}" /cache /store \
+ && chmod 555 /data /references \
  && chmod 644 /usr/local/share/agent/themes/high-contrast-black.json
 
 # Build the small JupyterLab extension that groups launcher entries into

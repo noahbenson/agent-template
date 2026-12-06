@@ -148,8 +148,11 @@ The export lives at the root of the apologia or diary:
 - Mirror the notebook tree: `02-utils/02.01-file-io.ipynb` becomes
   `html/02-utils/02.01-file-io.html`.
 - Local `.ipynb` links become `.html` links.
-- Referenced local image and data/log assets are copied under the same relative
-  paths so links continue to resolve.
+- Referenced local image and data/log assets under the narrative root are
+  copied under the same relative paths so links continue to resolve. Assets in
+  `/cache`, `/store`, `/data`, and `/references` are not copied; keep narrative
+  figures under `/work` and record external evidence paths as inline code, not
+  Markdown links.
 - Inline image outputs are stripped from the exported copy; use saved figures
   with Markdown alt text instead. Source notebooks are not modified.
 - `html/` is generated, not source. Do not scan it as notebooks or include it
