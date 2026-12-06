@@ -1,25 +1,5 @@
 {
   "cleanupPeriodDays": 3650,
-  "modelPricing": {
-    "overrides": {
-      "accounts/fireworks/models/deepseek-v4p1-flash-1017": {
-        "input": 0.3,
-        "output": 1.2,
-        "cacheRead": 0.006,
-        "cacheWrite5m": 0,
-        "cacheWrite1h": 0,
-        "cacheWrite": 0
-      },
-      "deepseek-v4p1-flash-1017": {
-        "input": 0.3,
-        "output": 1.2,
-        "cacheRead": 0.006,
-        "cacheWrite5m": 0,
-        "cacheWrite1h": 0,
-        "cacheWrite": 0
-      }
-    }
-  },
   "theme": "custom:high-contrast-black",
   "statusLine": {
     "type": "command",
