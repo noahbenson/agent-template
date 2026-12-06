@@ -1,3 +1,6 @@
+# Container names are Compose-generated and project-scoped so multiple copies
+# of this template can run on one Docker host. Set COMPOSE_PROJECT_NAME in
+# .env if two copies share a directory basename.
 services:
   agent:
     build:
@@ -5,7 +8,6 @@ services:
       args:
         BASE_IMAGE: ${BASE_IMAGE:-quay.io/jupyter/pytorch-notebook:python-3.13}
         CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-latest}
-    container_name: agent
     working_dir: /work
     volumes:
       # The project workspace.
@@ -89,7 +91,6 @@ services:
   keyproxy:
     build:
       context: ./proxy
-    container_name: agent-keyproxy
     volumes:
       - type: bind
         source: ./.env

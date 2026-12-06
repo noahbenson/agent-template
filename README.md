@@ -143,8 +143,15 @@ instructed not to manage the outer repository or `sessions/`. Commit the outer
 repository on the host when you want to record session history or template
 changes.
 
-Set `AGENT_TITLE` in `.env` to a project name when you run several Docker
-instances; it becomes the JupyterLab browser-tab title.
+### Running several copies
+
+Each clone is a separate Compose project, and its containers use project-scoped
+names. Two copies can run at once when they use different `AGENT_PORT` values
+(or sock mode) and have distinct directory names. Set `AGENT_TITLE` in `.env`
+to distinguish their JupyterLab tabs. If two copies have the same directory
+basename, set a unique `COMPOSE_PROJECT_NAME` in each `.env`; otherwise Compose
+uses the same project name for both. Use the `bin/agent-*` wrappers or Compose
+service names rather than fixed container names.
 
 After changing `Dockerfile`, `requirements.txt`, or a build override, rebuild
 with `bin/agent-start --build`.
@@ -159,6 +166,7 @@ variable.
 | `ANTHROPIC_API_KEY` | — | Fireworks key. Read only by `keyproxy`; never passed to the agent. |
 | `JUPYTER_TOKEN` | — | JupyterLab login token in TCP mode; ignored in sock mode. |
 | `AGENT_TITLE` | `JupyterLab` | Browser tab/application title; set it per project to distinguish Docker instances. |
+| `COMPOSE_PROJECT_NAME` | directory basename | Compose project name; set a unique value when two copies have the same directory basename. |
 | `CLAUDE_MODEL` | `accounts/fireworks/models/deepseek-v4p1-flash-1017` | Model name sent to Fireworks. |
 | `CLAUDE_MODEL_NAME` | `DeepSeek V4.1 Flash` | Human-readable model label. |
 | `CLAUDE_CODE_MAX_CONTEXT_TOKENS` | `200000` | Context window advertised to Claude Code. |
@@ -385,7 +393,10 @@ Then rebuild with `bin/agent-start --build` or
 
 ## Troubleshooting
 
-- **`dependency failed to start: container agent-keyproxy is unhealthy`** or
+- **Two copies of the template interfere.** Give each clone a unique directory
+  basename or set `COMPOSE_PROJECT_NAME` in its `.env`, and use different
+  `AGENT_PORT` values (or sock mode).
+- **`dependency failed to start: keyproxy is unhealthy`** or
   **`PermissionError: /root/envfile`.** Run
   `docker compose logs --tail=100 keyproxy`. The most common cause is a missing
   or empty `ANTHROPIC_API_KEY` in `.env`; keyproxy reads the mounted file, not
