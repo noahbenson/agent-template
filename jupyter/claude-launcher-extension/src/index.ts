@@ -28,6 +28,34 @@ const claudeIcon = new LabIcon({
   svgstr: CLAUDE_ICON_SVG
 });
 
+const CLAUDE_TERMINAL_THEME = {
+  foreground: '#ffffff',
+  background: '#000000',
+  cursor: '#ffffff',
+  cursorAccent: '#000000',
+  selectionBackground: '#264f78',
+  selectionInactiveBackground: '#3a3a3a',
+  black: '#000000',
+  red: '#ff5555',
+  green: '#50fa7b',
+  yellow: '#f1fa8c',
+  blue: '#8be9fd',
+  magenta: '#ff79c6',
+  cyan: '#8be9fd',
+  white: '#f8f8f2',
+  brightBlack: '#6272a4',
+  brightRed: '#ff6e6e',
+  brightGreen: '#69ff94',
+  brightYellow: '#ffffa5',
+  brightBlue: '#d6acff',
+  brightMagenta: '#ff92df',
+  brightCyan: '#a4ffff',
+  brightWhite: '#ffffff'
+};
+const CLAUDE_THEME_QUERY = `theme=${encodeURIComponent(
+  JSON.stringify(CLAUDE_TERMINAL_THEME)
+)}`;
+
 const plugin: JupyterFrontEndPlugin<void> = {
   id: 'claude-launcher:plugin',
   description: 'Groups launcher entries and configures Claude terminal behavior.',
@@ -148,7 +176,10 @@ const plugin: JupyterFrontEndPlugin<void> = {
       newBrowserTab: boolean
     ): Promise<void> => {
       await app.commands.execute('server-proxy:open', {
-        url: URLExt.join(PageConfig.getBaseUrl(), `${name}/`),
+        url: `${URLExt.join(
+          PageConfig.getBaseUrl(),
+          `${name}/`
+        )}?${CLAUDE_THEME_QUERY}`,
         title,
         newBrowserTab,
         id: `server-proxy:${name}`

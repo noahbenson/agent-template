@@ -192,7 +192,8 @@ surface; it does not make a malicious same-UID agent safe.
 
 The shared image and entrypoint select the custom High Contrast Black Claude
 Code theme (`jupyter/themes/high-contrast-black.json`) with a black terminal
-background. The theme file is copied into the Apptainer `CLAUDE_CONFIG_DIR`.
+background. The theme file is copied into the Apptainer `CLAUDE_CONFIG_DIR`,
+and Claude launcher URLs pass the black high-contrast xterm palette to ttyd.
 Existing custom or light Claude themes are preserved.
 
 ## Security comparison

@@ -23,9 +23,7 @@ exec ttyd \
     --port "${port}" \
     --interface 127.0.0.1 \
     --writable \
-    --once \
     --client-option disableReconnect=true \
     --client-option macOptionIsMeta=true \
-    --client-option theme=dark \
     --base-path "${base}${name}/" \
     /usr/local/bin/claude
