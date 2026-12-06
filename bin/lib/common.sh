@@ -139,8 +139,30 @@ Change the local port 8888 if it is already in use.
 EOF
 }
 
+refresh_agent_token() {
+    if [ -n "${AGENT_TOKEN}" ]; then
+        return 0
+    fi
+    local output token
+    output="$("${here}/bin/agent-exec" jupyter server list 2>/dev/null || true)"
+    token="$(printf '%s\n' "${output}" | sed -n 's/.*[?&]token=\([^&[:space:]]*\).*/\1/p' | tail -n 1)"
+    if [ -z "${token}" ]; then
+        token="$(printf '%s\n' "${output}" | sed -n 's/.*[Tt]oken[:=][[:space:]]*\([^[:space:]]*\).*/\1/p' | tail -n 1)"
+    fi
+    AGENT_TOKEN="${token}"
+    export AGENT_TOKEN
+}
+
 print_tcp_details() {
     local url="$1"
+    refresh_agent_token
+    if [ -n "${AGENT_TOKEN}" ]; then
+        case "${url}" in
+            *token=*) ;;
+            *\?*) url="${url}&token=${AGENT_TOKEN}" ;;
+            *) url="${url}?token=${AGENT_TOKEN}" ;;
+        esac
+    fi
     echo
     echo "${AGENT_UI_LABEL}:  ${url}"
     if [ -n "${AGENT_TOKEN}" ]; then
