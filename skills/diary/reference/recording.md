@@ -69,7 +69,7 @@ need to narrate the typo itself.
 
 - Keep the first and last relevant lines and every error line.
 - Insert an explicit omission marker, for example:
-  `[... 1,234 lines omitted; full log: artifacts/logs/02.02-fit-baselines.log ...]`
+  `[... 1,234 lines omitted; full log: /cache/diary/<diary-directory>/logs/02.02-fit-baselines.log ...]`
 - Save the complete redacted output at execution time, preferably with `tee`.
 - Do not rerun a destructive or expensive command just to recover a missing
   log. Record the limitation and what is known.
@@ -81,7 +81,8 @@ need to narrate the typo itself.
 - Prefer commands that read secrets from environment variables rather than
   echoing them.
 - Redact consistently as `<redacted>` in notebooks and saved logs.
-- Logs under `/work` may be committed by the user; treat them as public.
+- Logs under `/cache` are outside the repository and transient, but treat them
+  as public and redact them before saving.
 - If a secret appears in output, remove it from the notebook and any saved log,
   and tell the user that it may have been exposed.
 

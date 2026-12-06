@@ -1,10 +1,15 @@
 # `work/` — the agent's workspace
 
 This directory is mounted at `/work` in the container and is the container's
-working directory. It is intentionally flexible: it may contain one or more git
-repositories, loose data or notes, or nothing at all. `work/` itself is not a
-git repository; run git commands inside the project repository, for example
-`work/<name>`. The template does not require a particular project layout.
+working directory. It is for documents and products the user views: project
+source, notebooks, figures, and exported HTML. Do not put datasets, logs,
+caches, or intermediate data here; use `/cache` for transient scratch and
+`/store` for long-term project data and results.
+
+`work/` may contain one or more git repositories, user-viewed documents, or
+nothing at all. `work/` itself is not a git repository; run git commands inside
+the project repository, for example `work/<name>`. The template does not
+require a particular project layout.
 
 ## Typical setup: one project as a submodule
 
@@ -25,9 +30,11 @@ git commit ...
 
 ## How git metadata is made visible
 
-Only `work/` is mounted at `/work`. A normal submodule keeps its git metadata in
-the outer repository's `.git/modules/` and writes a `.git` file inside the
-submodule that points to it, for example:
+`work/` is mounted at `/work`; `references/` is mounted read-only at
+`/references`, and `/cache`, `/store`, and `/data` are separate storage paths.
+A normal submodule keeps its git metadata in the outer repository's
+`.git/modules/` and writes a `.git` file inside the submodule that points to
+it, for example:
 
 ```text
 gitdir: ../../.git/modules/<submodule-name>
@@ -66,11 +73,11 @@ docker compose up -d
 
 ## Pushing
 
-Only the workspace and submodule git metadata are mounted. No SSH keys or
-credential helper are mounted by default, so commits work inside the container
-but pushes should normally be done on the host. If you want pushes from inside,
-explicitly mount an SSH agent socket or configure a deploy credential; do not
-copy private keys into the repository.
+The workspace, read-only references, and submodule git metadata are mounted. No
+SSH keys or credential helper are mounted by default, so commits work inside
+the container but pushes should normally be done on the host. If you want
+pushes from inside, explicitly mount an SSH agent socket or configure a deploy
+credential; do not copy private keys into the repository.
 
 ## Caveats
 

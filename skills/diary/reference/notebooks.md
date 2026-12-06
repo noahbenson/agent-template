@@ -4,8 +4,14 @@
 
 ```text
 /work/diary/<YYYY-MM-DDTHH:MM>_<plan-slug>/
-  artifacts/{README.md,logs,data,plots}/
-  html/             # generated accessible HTML mirror
+  artifacts/README.md
+  artifacts/plots/   # user-viewed figures
+  html/              # generated accessible HTML mirror
+  *.ipynb
+
+/cache/diary/<YYYY-MM-DDTHH:MM>_<plan-slug>/
+  logs/              # full redacted command output, transient
+  data/              # small intermediate plotting inputs, transient
 ```
 
 - The timestamp is local container time from `date +%Y-%m-%dT%H:%M`.
@@ -147,7 +153,7 @@ Plan-impact values: `none`, `confirms step`, `changes next step`,
 
 | Artifact | Produced by | Description |
 |---|---|---|
-| [log](artifacts/logs/02.02-fit-baselines.log) | 02.02 | full command output |
+| `/cache/diary/<diary-directory>/logs/02.02-fit-baselines.log` | 02.02 | full command output (transient) |
 | [plot](artifacts/plots/02.03-residual-histogram.png) | 02.03 | residual histogram |
 
 ## Verification
@@ -268,7 +274,7 @@ plan.
 - **Files or state changed:** `<paths>` or `none`
 - **Conclusion:** what the output means for the project and the plan.
 - **Plan impact:** `none` | `confirms step` | `changes next step` | ...
-- **Evidence:** [full log](artifacts/logs/02.02-fit-baselines.log)
+- **Evidence:** `/cache/diary/<diary-directory>/logs/02.02-fit-baselines.log`
 
 ### Action 2 — <short title>
 
@@ -290,11 +296,11 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 DIARY = Path("/work/diary/<diary-directory>")
-ARTIFACTS = DIARY / "artifacts"
-PLOTS = ARTIFACTS / "plots"
+CACHE = Path("/cache/diary/<diary-directory>")
+PLOTS = DIARY / "artifacts" / "plots"
 PLOTS.mkdir(parents=True, exist_ok=True)
 
-data = pd.read_csv(ARTIFACTS / "data" / "baseline-metrics.csv")
+data = pd.read_csv(CACHE / "data" / "baseline-metrics.csv")
 
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.hist(data["residual"], bins=30, color="steelblue", edgecolor="black")
@@ -356,7 +362,7 @@ pytest -q tests/test_baselines.py
 
 - **Conclusion:** the baseline implementation satisfies the tested invariants.
 - **Plan impact:** none; continue to the next step.
-- **Evidence:** [full log](artifacts/logs/03-baseline-tests.log)
+- **Evidence:** `/cache/diary/<diary-directory>/logs/03-baseline-tests.log`
 ````
 
 File-edit record: state the path, intent, changed definitions or sections, key
@@ -444,23 +450,32 @@ Wikipedia only for foundational background. Do not invent a citation.
 ## Artifacts
 
 ```text
-artifacts/
-├── README.md          # layout, naming, and redaction rules
-├── logs/              # full command output, redacted
-├── data/              # small CSV/JSON/NumPy inputs for plots
-└── plots/             # PNG/SVG figures referenced by notebooks
+/work/diary/<diary-directory>/
+└── artifacts/
+    ├── README.md      # layout, naming, and redaction rules
+    └── plots/         # PNG/SVG figures referenced by notebooks
+
+/cache/diary/<diary-directory>/
+├── logs/              # full command output, redacted, transient
+└── data/              # small CSV/JSON/NumPy inputs for plots, transient
 ```
 
-- From a root step notebook, link artifacts as `artifacts/...`; from a nested
-  notebook, use `../artifacts/...` (add another `../` per directory level).
+- From a root step notebook, link plots as `artifacts/plots/...`; from a nested
+  notebook, use `../artifacts/plots/...` (add another `../` per directory
+  level).
 - Name artifacts with the notebook prefix, for example
   `02.02-fit-baselines.log` and `02.03-residual-histogram.png`.
-- Keep data artifacts small. Leave large datasets in the project repository or
-  `/share` and record the path.
+- Cache logs and data are transient and may disappear. Record their absolute
+  paths as inline code, not Markdown links, so exported HTML does not contain
+  broken links. Put durable final datasets or models in `/store`; ask the user
+  if the `/store` location is unclear.
+- Use `/data` for read-only input data and `/references` for papers and notes;
+  never write to either.
 - Redact secrets from logs and artifacts before saving.
-- Link artifacts from the index and from the notebook that produced them.
+- Link plots from the index and from the notebook that produced them.
 - `html/` is a generated sibling, not an artifacts directory. It mirrors the
-  notebook tree and copies referenced local assets so links resolve.
+  notebook tree and copies referenced local assets under the diary root; cache
+  and store paths are not copied.
 
 ## Notebook mechanics
 
@@ -479,9 +494,10 @@ python3 -m json.tool 01-step.ipynb >/dev/null
 
 Use standard Markdown headings, lists, tables, and fenced code blocks. Keep
 executable code cells self-contained from a clean kernel and compatible with
-the base environment. Use the absolute `/work/diary/<diary-directory>/...`
-path (or another verified path) for artifacts so cells work both in JupyterLab,
-whose kernel cwd is `/work`, and under `nbconvert`.
+the base environment. Use absolute `/work/diary/<diary-directory>/...` paths
+for notebooks and plots, and absolute `/cache/diary/<diary-directory>/...` or
+`/store/...` paths for evidence and durable data, so cells work both in
+JupyterLab, whose kernel cwd is `/work`, and under `nbconvert`.
 
 Export and audit after the notebooks are evaluated:
 

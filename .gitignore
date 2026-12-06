@@ -12,9 +12,13 @@ jupyter/claude-launcher-extension/node_modules/
 jupyter/claude-launcher-extension/lib/
 jupyter/claude-launcher-extension/claude_launcher/
 
-# Shared host/container files; contents stay local unless explicitly unignored.
-/share/*
-!/share/README.md
+# Transient and long-term storage outside the repository. These directories are
+# not created locally; only the references README is tracked.
+/cache/
+/store/
+/data/
+/references/*
+!/references/README.md
 
 # JupyterLab Unix socket; only the README is tracked.
 /sock/*

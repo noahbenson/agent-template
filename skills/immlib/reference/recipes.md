@@ -44,7 +44,7 @@ class VolumeData(il.planobject):
 Usage:
 
 ```python
-vol = VolumeData("s3://bucket/sub-01.nii.gz", cache_path="/work/cache")
+vol = VolumeData("s3://bucket/sub-01.nii.gz", cache_path="/cache")
 vol.values          # loads now, once
 vol.mean            # computed from values
 vol2 = vol.copy(mask=mask_array)   # immutable update
@@ -181,11 +181,13 @@ def expensive(x, cache_path=None):
 
 
 plan = il.plan(step=expensive)
-pd = plan(x=..., cache_path="/work/cache")
+pd = plan(x=..., cache_path="/cache")
 ```
 
 `pathcache=True` adds `cache_path` as a plan input if the function does not
-already declare it. Passing `cache_path=None` disables disk caching.
+already declare it. Passing `cache_path=None` disables disk caching. Use
+`/cache` (optionally `/cache/<project>`) for this scratch cache; it is transient
+and may be cleared.
 
 ## 6. Saving and restoring computed values
 

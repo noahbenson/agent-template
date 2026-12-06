@@ -7,6 +7,9 @@ neuropythy
 k3d
 ipyvolume
 
+# PDF reference extraction. poppler-utils provides pdftotext/pdfinfo.
+pypdf
+
 # Scientific and development tools available in the base environment.
 xarray
 netCDF4

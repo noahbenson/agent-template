@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# --
+# Edits have been made by the LLM since the last human review:
+#   - storage directory setup
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -99,9 +102,10 @@ fi
 
 # Compose mounts ./.git/modules so submodule gitdirs resolve. `git submodule
 # add` creates it; for a workspace with no submodule yet, create it here so
-# Compose does not create a root-owned directory. The share and sock mounts
-# must also have source directories.
-mkdir -p share sock
+# Compose does not create a root-owned directory. The sock mount must also
+# have a source directory. Storage targets are image paths; do not create
+# cache/, store/, or data/ in the repository.
+mkdir -p sock
 if [ -d .git ]; then
     mkdir -p .git/modules
 fi

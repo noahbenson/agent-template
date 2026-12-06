@@ -14,6 +14,10 @@ commit message.
 ## Non-negotiables
 
 - Write one diary per plan under `/work/diary/<timestamp>_<plan-slug>/`.
+- Keep notebooks, plots, and exported HTML under `/work`; put full redacted
+  logs and intermediate data under `/cache/diary/<timestamp>_<plan-slug>/`;
+  put durable final datasets and models under a user-approved `/store`
+  location. Do not create log or data directories under `/work`.
 - Write and update the diary while executing; do not reconstruct it from memory
   at the end, except for work explicitly marked `reconstructed`.
 - Keep one readable narrative in numeric order, from `00-index.ipynb` through
@@ -65,8 +69,14 @@ Create:
 
 ```text
 /work/diary/<YYYY-MM-DDTHH:MM>_<plan-slug>/
-  artifacts/{logs,data,plots}/
-  html/             # generated accessible HTML mirror
+  artifacts/README.md
+  artifacts/plots/   # user-viewed figures
+  html/              # generated accessible HTML mirror
+  *.ipynb
+
+/cache/diary/<YYYY-MM-DDTHH:MM>_<plan-slug>/
+  logs/              # full redacted command output, transient
+  data/              # small intermediate plotting inputs, transient
 ```
 
 - Use local container time from `date +%Y-%m-%dT%H:%M`, for example
@@ -95,8 +105,8 @@ user.
    project root, and any non-goals. If the user asks for a diary after work has
    started, record the known earlier actions and mark them `reconstructed`.
 2. **Scaffold.** Create the diary directory, `00-index.ipynb`,
-   `90-summary.ipynb`, `99-references.ipynb`, and
-   `artifacts/{logs,data,plots}/` with an `artifacts/README.md`.
+   `90-summary.ipynb`, `99-references.ipynb`, `artifacts/README.md`,
+   `artifacts/plots/`, and `/cache/diary/<diary-directory>/{logs,data}/`.
 3. **Write the index.** Add the disclosure, how-to-read notes, plan and
    acceptance-criteria table, notebook map, concept ledger, deviations table,
    artifact map, verification table, and resume block. Append the complete
@@ -106,8 +116,10 @@ user.
    plan impact, and the next action.
 5. **Update the index after each step.** Update status, notebook map, concept
    ledger, deviations, artifacts, and the resume block.
-6. **Save evidence.** Save full redacted logs, small plotting data, and figures
-   under `artifacts/`; embed figures with Markdown alt text and captions.
+6. **Save evidence.** Save full redacted logs and small intermediate plotting
+   data under `/cache/diary/<diary-directory>/`; save figures under
+   `artifacts/plots/` and embed them with Markdown alt text and captions. Put
+   durable final results in `/store`, not `/cache`.
 7. **Write the summary.** Compare results with the acceptance criteria, list
    delivered changes, verification, deviations, remaining work, and risks.
 8. **Consolidate references.** Put numbered DOI/documentation/Wikipedia entries
@@ -271,8 +283,10 @@ rules are repeated here so the diary stands on its own.
 - Code cells must run top-to-bottom from a clean kernel in the base conda
   environment. Verify imports rather than assuming a package is present.
 - If a result requires a project environment, compute it during execution, save
-  a small CSV/JSON/NumPy artifact under `artifacts/data/`, and plot from that
-  artifact with base-only libraries.
+  a small CSV/JSON/NumPy artifact under
+  `/cache/diary/<diary-directory>/data/`, and plot from that artifact with
+  base-only libraries. Cache data is transient; record how to regenerate it or
+  place durable final data in `/store`.
 - Do not install packages into base without asking. Record the base Python and
   library versions in the index.
 - Plot results when they are numeric, comparative, distributional, time-series,
@@ -332,6 +346,10 @@ rules are repeated here so the diary stands on its own.
       recorded.
 - [ ] Every evaluated notebook is exported to `html/`, and the static
       accessibility checks pass.
+- [ ] Notebooks, plots, and HTML are under `/work`; full logs and intermediate
+      data are under `/cache`; durable final data is under a user-approved
+      `/store` path. No `artifacts/logs/` or `artifacts/data/` directory was
+      created under `/work`.
 - [ ] Historical commands are Markdown-only; no executable cell replays a
       destructive command.
 - [ ] No secret, credential, token, private key, or personal data appears in a

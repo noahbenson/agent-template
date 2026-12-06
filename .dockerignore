@@ -5,7 +5,10 @@
 .git/modules
 sessions
 work
-share
+references
+cache
+store
+data
 sock
 proxy
 jupyter/claude-launcher-extension/node_modules

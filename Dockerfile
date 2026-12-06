@@ -1,3 +1,7 @@
+# --
+# Edits have been made by the LLM since the last human review:
+#   - package list
+#   - storage mount targets
 ARG BASE_IMAGE=quay.io/jupyter/pytorch-notebook:python-3.13
 FROM ${BASE_IMAGE}
 
@@ -17,13 +21,20 @@ RUN conda install -y -n base 'nodejs>=22' \
 # and testing native extensions and Fortran/MPI/NetCDF projects.
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      ttyd emacs-nox lsof screen iproute2 ripgrep git \
+      ttyd emacs-nox lsof screen iproute2 ripgrep git poppler-utils \
       build-essential gfortran cmake pkg-config jq fd-find \
       libopenmpi-dev openmpi-bin libnetcdf-dev libhdf5-dev \
  && if ! command -v fd >/dev/null 2>&1 && command -v fdfind >/dev/null 2>&1; then \
       ln -s "$(command -v fdfind)" /usr/local/bin/fd; \
     fi \
  && rm -rf /var/lib/apt/lists/*
+
+# Storage mount targets. /cache and /store are writable and ephemeral when no
+# host volume is mounted; /data and /references are read-only targets for
+# optional read-only mounts.
+RUN mkdir -p /cache /store /data /references \
+ && chown "${NB_USER}:${NB_GROUP}" /cache /store \
+ && chmod 555 /data /references
 
 # Install Claude Code system-wide. The real binary is renamed so that the
 # `claude` command can be a small wrapper that points at the key proxy and

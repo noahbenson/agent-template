@@ -5,8 +5,10 @@
 
 The exporter is non-destructive: it works on an in-memory copy, strips inline
 image outputs (which nbconvert emits without alt text), rewrites local notebook
-links to HTML, and copies referenced local image assets into the export tree.
-Run check_notebook_a11y.py afterwards (or with --check) for the static audit.
+links to HTML, and copies referenced local image assets under the narrative
+root into the export tree. Assets in /cache, /store, /data, and /references are
+external storage and are not copied. Run check_notebook_a11y.py afterwards (or
+with --check) for the static audit.
 """
 
 from __future__ import annotations
@@ -23,6 +25,11 @@ from nbconvert import HTMLExporter
 
 IMAGE_MIMES = ("image/png", "image/jpeg", "image/svg+xml", "image/gif")
 WORK_ROOTS = (Path("/work/apologia"), Path("/work/diary"))
+EXTERNAL_ROOTS = (Path("/cache"), Path("/store"), Path("/data"), Path("/references"))
+
+
+def is_external_storage(path: Path) -> bool:
+    return any(path == root or root in path.parents for root in EXTERNAL_ROOTS)
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -125,6 +132,11 @@ def copy_references(
         if resolved is None or resolved in seen:
             continue
         seen.add(resolved)
+        if is_external_storage(resolved):
+            warnings.append(
+                f"{notebook_path}: external storage asset not copied: {value}"
+            )
+            continue
         if resolved.suffix in {".ipynb", ".html"}:
             continue
         try:
