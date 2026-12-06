@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# --
+# Edits have been made by the LLM since the last human review:
+#   - model pricing defaults in Claude settings
 # Container entrypoint. It runs as jovyan (the image's default user), seeds the
 # persistent Claude config, syncs the template instructions/skills, and starts
 # JupyterLab with /work as the root directory.
@@ -57,16 +60,20 @@ fi
 
 # Add template defaults to an existing settings file without replacing values
 # the user configured.
-python3 - "${CFG}/settings.json" <<'PY'
+python3 - "${CFG}/settings.json" /usr/local/share/agent/settings.json <<'PY'
 import json
 import sys
 from pathlib import Path
 
 path = Path(sys.argv[1])
+defaults_path = Path(sys.argv[2])
 try:
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
         raise ValueError("settings root is not an object")
+    defaults = json.loads(defaults_path.read_text(encoding="utf-8"))
+    if not isinstance(defaults, dict):
+        defaults = {}
     changed = False
     if data.get("theme") in (None, "dark", "auto"):
         data["theme"] = "custom:high-contrast-black"
@@ -78,6 +85,18 @@ try:
             "padding": 0,
         }
         changed = True
+    default_pricing = defaults.get("modelPricing")
+    if isinstance(default_pricing, dict):
+        pricing = data.setdefault("modelPricing", {})
+        if isinstance(pricing, dict):
+            default_overrides = default_pricing.get("overrides")
+            if isinstance(default_overrides, dict):
+                overrides = pricing.setdefault("overrides", {})
+                if isinstance(overrides, dict):
+                    for model_id, rates in default_overrides.items():
+                        if model_id not in overrides:
+                            overrides[model_id] = rates
+                            changed = True
     for key, value in {
         "tui": "fullscreen",
         "autoScrollEnabled": True,
