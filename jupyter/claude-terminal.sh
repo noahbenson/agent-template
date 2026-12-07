@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# --
+# Edits have been made by the LLM since the last human review:
+#   - persistent screen session
 # Launcher helper for jupyter-server-proxy: serve a writable ttyd terminal on
 # the port chosen by the proxy, under the Jupyter base URL, and run `claude`.
 set -euo pipefail
@@ -19,10 +22,19 @@ case "${name}" in
         ;;
 esac
 
+# ttyd runs its command once per client connection. Keep Claude in a named
+# screen session so closing the browser tab detaches it instead of ending it;
+# the next connection reattaches. Ctrl-] is the screen prefix, leaving Ctrl-A
+# for Claude's line editing. Keep the session socket in writable scratch space
+# because /run is not guaranteed to be writable under Apptainer.
+SCREENDIR="${TMPDIR:-/tmp}/claude-screen"
+mkdir -p -m 700 "${SCREENDIR}"
+export SCREENDIR
+screen -wipe >/dev/null 2>&1 || true
 exec ttyd \
     --port "${port}" \
     --writable \
     --client-option disableReconnect=true \
     --client-option macOptionIsMeta=true \
     --base-path "${base}${name}/" \
-    /usr/local/bin/claude
+    screen -e '^]^]' -d -R -S "${name}" /usr/local/bin/claude

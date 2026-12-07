@@ -185,9 +185,10 @@ dependencies on the host.
      JupyterLab tab.
    - **Claude Code (New Window)** opens the same UI in a new browser tab.
 
-   Exiting Claude with `/exit` leaves the terminal log in the tab without
-   automatically reconnecting or restarting Claude. Close the tab to end the
-   session. The new-window launcher behaves the same way.
+   Claude runs in a named `screen` session. Closing the JupyterLab tab or the
+   browser window detaches it; reopening the same launcher reattaches to the
+   running instance. Exiting Claude with `/exit` ends the session, so the next
+   launch starts a fresh one. The new-window launcher behaves the same way.
 
    On macOS, Option is treated as the Meta key in both Claude terminal views
    and the JupyterLab terminal, so Option-B/Option-F navigate by word.
@@ -495,6 +496,7 @@ the following development tools:
 - `gfortran`, `cmake`, `pkg-config`
 - `jq`, `fd`, `ripgrep`
 - `pdftotext`, `pdfinfo` (`poppler-utils`), and `pypdf` for PDF references
+- `screen` for persistent Claude terminal sessions
 - Emacs (`emacs-nox`)
 
 For a CUDA base image, install the matching CUDA build of JAX if you need GPU
