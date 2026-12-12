@@ -1,3 +1,7 @@
+// --
+// Edits have been made by the LLM since the last human review:
+//   - focus current server-proxy iframe
+
 import {
   JupyterFrontEnd,
   JupyterFrontEndPlugin
@@ -170,12 +174,45 @@ const plugin: JupyterFrontEndPlugin<void> = {
       }
     });
 
+    const focusServerProxy = (widget: any): void => {
+      const iframe = widget?.content?.node;
+      if (!(iframe instanceof HTMLIFrameElement)) {
+        return;
+      }
+      if (!String(widget.content.id).startsWith('server-proxy:')) {
+        return;
+      }
+      iframe.focus();
+      const win = iframe.contentWindow;
+      if (!win) {
+        return;
+      }
+      win.focus();
+      try {
+        win.document
+          .querySelector<HTMLElement>('.xterm-helper-textarea')
+          ?.focus();
+      } catch {
+        // The iframe may not have loaded its document yet.
+      }
+    };
+
+    const focusCurrentServerProxy = (): void => {
+      const widget = (app.shell as any).currentWidget;
+      if (widget) {
+        setTimeout(() => focusServerProxy(widget), 0);
+      }
+    };
+
+    const shell = app.shell as any;
+    shell.currentChanged?.connect(focusCurrentServerProxy);
+
     const openServer = async (
       name: string,
       title: string,
       newBrowserTab: boolean
     ): Promise<void> => {
-      await app.commands.execute('server-proxy:open', {
+      const widget = await app.commands.execute('server-proxy:open', {
         url: `${URLExt.join(
           PageConfig.getBaseUrl(),
           `${name}/`
@@ -184,6 +221,9 @@ const plugin: JupyterFrontEndPlugin<void> = {
         newBrowserTab,
         id: `server-proxy:${name}`
       });
+      if (widget) {
+        setTimeout(() => focusServerProxy(widget), 0);
+      }
     };
 
     app.commands.addCommand(TAB_COMMAND_ID, {
