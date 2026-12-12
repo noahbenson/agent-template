@@ -115,6 +115,11 @@ review-status metadata, not a change log.
 - Before every commit, inspect the diff and remove any development-progress
   narration that leaked into comments or docstrings; move it into the commit
   message.
+- Before committing, run the `scientific-python-coder` pre-commit review on
+  every edited code file: comments and docstrings must help a future reader,
+  contain no development history, define borrowed jargon at first use, and cite
+  only real, appropriate sources. Fix the issues or report them to the user,
+  and flag any citation you cannot verify.
 
 ## Diaries
 
@@ -184,8 +189,16 @@ review-status metadata, not a change log.
 
 ## Style
 
+- Unless the user says otherwise, assume a request to write code is a request
+  for scientific code. For Python, invoke the `scientific-python-coder` skill
+  before writing or modifying code. For other languages, apply the scientific
+  standards in this file without that Python-specific skill.
 - Use `immlib` and `pcollections` where they fit. Invoke the `immlib` skill
   before writing code that uses them: it covers the lazy immutable workflow
   paradigm, `plan`/`planobject` data interfaces, persistent and lazy
   collections, `immlib.math`, units, and gradient-safe NumPy/PyTorch code.
 - Prefer lazy, immutable data interfaces for scientific data.
+- Prefer immutable data and pure functions. `@dataclass(frozen=True)`,
+  `namedtuple`/`NamedTuple`, tuples, and `pcollections`/`immlib` types are
+  acceptable default representations; use mutable object-oriented designs only
+  when the problem requires them or the user asks.

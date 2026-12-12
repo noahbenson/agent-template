@@ -499,7 +499,14 @@ data. Do not commit secrets. See [`sessions/README.md`](sessions/README.md).
   applies in every session. Edit the outer file and restart the container to
   apply changes.
 - `skills/<name>/SKILL.md` is copied to `/sessions/claude/skills/` at start.
-  The included `immlib` skill covers the `immlib` and `pcollections` lazy
+  The included `scientific-python-coder` skill defines the default workflow for
+  scientific Python: risk-scaled numerical verification and provenance,
+  explicit units/shapes/dtypes/tolerances, NumPy-style docstrings with type
+  hints, immutable and pure-functional design, real citations, and a
+  pre-commit review of comments and docstrings. It applies to scripts,
+  analysis, tests, and libraries; invoke `immlib` as well when those libraries
+  are used.
+- The included `immlib` skill covers the `immlib` and `pcollections` lazy
   immutable paradigm, workflows, units, and NumPy/PyTorch/pint-tolerant math.
   Add skills in `skills/` and restart the container.
 - The included `code-apologia` skill describes how to write a rigorous,
