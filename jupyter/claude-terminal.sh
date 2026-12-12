@@ -24,9 +24,10 @@ esac
 
 # ttyd runs its command once per client connection. Keep Claude in a named
 # screen session so closing the browser tab detaches it instead of ending it;
-# the next connection reattaches. Ctrl-] is the screen prefix, leaving Ctrl-A
-# for Claude's line editing. Keep the session socket in writable scratch space
-# because /run is not guaranteed to be writable under Apptainer.
+# the next connection reattaches. Start a new session detached and then attach
+# it, which avoids screen's startup message. Ctrl-] is the screen prefix,
+# leaving Ctrl-A for Claude's line editing. Keep the session socket in writable
+# scratch space because /run is not guaranteed to be writable under Apptainer.
 SCREENDIR="${TMPDIR:-/tmp}/claude-screen"
 mkdir -p -m 700 "${SCREENDIR}"
 export SCREENDIR
@@ -38,4 +39,11 @@ exec ttyd \
     --client-option disableReconnect=true \
     --client-option macOptionIsMeta=true \
     --base-path "${base}${name}/" \
-    screen -e '^]^]' -d -R -S "${name}" /usr/local/bin/claude
+    bash -c '
+        session="$(screen -ls 2>/dev/null | sed -n "s/^[[:space:]]*\([0-9][0-9]*\.$1\)[[:space:]].*/\1/p" | head -n 1)"
+        if [ -n "${session}" ]; then
+            exec screen -e "^]^]" -d -r "${session}"
+        fi
+        screen -e "^]^]" -dmS "$1" "$2"
+        exec screen -e "^]^]" -r "$1"
+    ' _ "${name}" /usr/local/bin/claude
