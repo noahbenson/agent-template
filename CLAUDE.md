@@ -49,21 +49,36 @@ and diary notebooks are exceptions: they are explicitly AI-written
 defense/record documents, so they carry the disclosure in `00-index.ipynb`
 instead of an AI-assistance notice.
 
-The human reviewer changes the second line to say that a human has reviewed
-the code, for example:
+A human review is indicated by the literal token `[REVIEWED]` at the end of the
+`AI ASSISTANCE NOTICE` line; trailing whitespace after it is ignored:
 
-```text
-This file was written using an LLM and has been reviewed by a human.
+```python
+# AI ASSISTANCE NOTICE [REVIEWED]
 ```
 
-or removes the notice entirely. Apply these rules whenever you write or edit a
-source file:
+The line beneath the `AI ASSISTANCE NOTICE` line may remain the original
+AI-assistance note or may be a note from the human reviewer; exact wording is
+not required. For example, either of these is a reviewed notice:
+
+```python
+# AI ASSISTANCE NOTICE [REVIEWED]
+# This file was written using an LLM and has not yet been carefully reviewed by a human.
+```
+
+```python
+# AI ASSISTANCE NOTICE [REVIEWED]
+# Reviewed by <name> on <date>.
+```
+
+A reviewer may instead remove the notice entirely. Apply these rules whenever
+you write or edit a source file:
 
 - **New file:** add the unreviewed notice shown above.
 - **Existing file with the unreviewed notice:** leave the notice unchanged; do
   not add an edit list.
-- **Existing file with the reviewed notice:** keep the reviewed notice and add
-  or update this block immediately below it:
+- **Existing file with the reviewed notice** (`AI ASSISTANCE NOTICE
+  [REVIEWED]`): keep the reviewed notice and add or update this block
+  immediately below it:
 
   ```python
   # --
@@ -82,9 +97,10 @@ descriptive label for changes outside a named definition (for example
 "imports", "module docstring", "configuration constants"). Do not add an edit
 block if you did not actually change the file.
 
-Never change the review status of the notice yourself: do not replace a
-reviewed notice with the unreviewed wording or vice versa. Do not put progress
-narration in these notices; they are review-status metadata, not a change log.
+Never change the review status of the notice yourself: do not add or remove
+`[REVIEWED]`, and do not replace a reviewed notice with an unreviewed notice or
+vice versa. Do not put progress narration in these notices; they are
+review-status metadata, not a change log.
 
 ## Commits
 
