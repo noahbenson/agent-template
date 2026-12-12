@@ -15,6 +15,15 @@ On container start, the entrypoint copies everything under this directory to
 those as user skills. Restart the container after adding or editing a skill
 (or run `/reload-skills` inside a session).
 
+The included `scientific-python-coder` skill is the default for Python code:
+scripts, analysis, tests, notebooks, and libraries. It covers risk-scaled
+numerical verification and provenance, explicit units/shapes/dtypes/tolerances,
+NumPy-style docstrings with type hints, immutable and pure-functional design
+using `@dataclass(frozen=True)`, `namedtuple`, `pcollections`, or `immlib`, real
+and appropriate citations, and a pre-commit review of comments and docstrings.
+Use its lighter path for one-off utilities. When code uses `immlib` or
+`pcollections`, invoke both skills.
+
 The included `immlib` skill documents the `immlib`/`pcollections` lazy immutable
 paradigm, workflows, units, and NumPy/PyTorch/pint-tolerant math. Read it before
 writing scientific code that uses those libraries.
