@@ -161,8 +161,8 @@ and source relevance and flag anything you cannot verify. See
 ## Simplicity
 
 - Do not create a helper, base class, registry, or abstraction for one use.
-- Prefer an explicit loop or straightforward array code to clever
-  vectorization when the simple version is easier to verify and maintain.
+- When performance is not critical, prefer explicit or straightforward array to
+  clever code when the simple version is easier to verify and maintain.
 - Do not generalize for hypothetical future callers.
 - If a simple and a complex design are both plausible, ask the user before
   choosing the complex one.
